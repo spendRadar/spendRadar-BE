@@ -14,3 +14,6 @@ public class AdviceUnavailable extends RuntimeException {
     public int status() { return status; }
     public String code() { return code; }
 }
+
+
+// 예외 처리

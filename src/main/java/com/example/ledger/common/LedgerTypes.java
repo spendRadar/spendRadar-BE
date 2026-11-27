@@ -1,5 +1,8 @@
 package com.example.ledger.common;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import java.util.Locale;
+
 public final class LedgerTypes {
 
     private LedgerTypes() {}
@@ -9,11 +12,6 @@ public final class LedgerTypes {
         EXPENSE
     }
 
-    public enum ExpenseKind {
-        FIXED,
-        VARIABLE
-    }
-
     public enum Category {
         FOOD,
         TRANSPORT,
@@ -21,8 +19,14 @@ public final class LedgerTypes {
         HOUSING,
         HEALTH,
         LEISURE,
-        SALARY,
-        OTHER
+        INCOME,
+        OTHER;
+
+        @JsonCreator
+        public static Category fromCode(String code) {
+            String normalized = code.toUpperCase(Locale.ROOT);
+            return normalized.equals("SALARY") ? INCOME : valueOf(normalized);
+        }
     }
 
 }

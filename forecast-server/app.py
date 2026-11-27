@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 import engine
 
-app = FastAPI(title="AI Ledger Chronos-2", version="1.0.0")
+app = FastAPI(title="AI Ledger TimesFM 2.5", version="1.0.0")
 logger = logging.getLogger(__name__)
 
 
@@ -49,7 +49,7 @@ class ForecastRequest(BaseModel):
 
 
 def authorize(authorization: Annotated[str | None, Header()] = None):
-    token = os.getenv("CHRONOS_API_TOKEN", "")
+    token = os.getenv("TIMESFM_API_TOKEN", "")
     if token and not hmac.compare_digest(authorization or "", "Bearer " + token):
         raise HTTPException(401, detail="Invalid service token")
 
@@ -70,5 +70,5 @@ def forecast(request: ForecastRequest):
                 "predictions": engine.forecast_frame(frame, request.start, request.days)}
     except Exception as error:
         # Log only the exception class: remote errors can contain local paths or request data.
-        logger.error("Chronos failed (%s)", type(error).__name__)
-        raise HTTPException(503, detail="Chronos inference unavailable; check model installation") from error
+        logger.error("TimesFm failed (%s)", type(error).__name__)
+        raise HTTPException(503, detail="TimesFm inference unavailable; check model installation") from error

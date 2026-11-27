@@ -16,10 +16,10 @@ public final class ForecastContracts {
     ) {}
 
     public record HistoricalMonth(String month, long recordedExpense) {}
-    public record DailyForecast(LocalDate date, long variableExpense, long scheduledFixedExpense) {}
+    public record DailyForecast(LocalDate date, long predictedExpense) {}
     public record CategoryForecast(
-        Category category, String source, long actualExpense, long predictedVariableExpense,
-        long scheduledFixedExpense, long estimatedTotal, Double previousThreeMonthAverage,
+        Category category, String source, long actualExpense, long predictedExpense,
+        long estimatedTotal, Double previousThreeMonthAverage,
         Double changeFromAveragePercent, List<HistoricalMonth> sameMonthHistory,
         List<DailyForecast> dailyForecast
     ) {}

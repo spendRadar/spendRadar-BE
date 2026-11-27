@@ -1,7 +1,6 @@
 package com.example.ledger.advice;
 
 import com.example.ledger.ledger.LedgerService;
-import com.example.ledger.recurring.RecurringService;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -15,14 +14,12 @@ public class AdviceService {
     private static final int HISTORY_DAYS = 180;
 
     private final LedgerService ledgers;
-    private final RecurringService recurring;
     private final ObjectProvider<ExpenseForecaster> forecasters;
     private final Clock clock;
 
-    public AdviceService(LedgerService ledgers, RecurringService recurring,
+    public AdviceService(LedgerService ledgers,
                          ObjectProvider<ExpenseForecaster> forecasters, Clock clock) {
         this.ledgers = ledgers;
-        this.recurring = recurring;
         this.forecasters = forecasters;
         this.clock = clock;
     }
@@ -39,11 +36,9 @@ public class AdviceService {
         var today = LocalDate.now(clock);
         var start = today.plusDays(1);
         var history = ledgers.dailyExpenses(today.minusDays(HISTORY_DAYS), today);
-        if (history.stream().noneMatch(day -> day.recordedVariableExpense() > 0)) {
-            throw new AdviceUnavailable(422, "INSUFFICIENT_HISTORY", "예측에 사용할 과거 변동지출 기록이 없습니다.");
+        if (history.stream().noneMatch(day -> day.recordedExpense() > 0)) {
+            throw new AdviceUnavailable(422, "INSUFFICIENT_HISTORY", "예측에 사용할 과거 지출 기록이 없습니다.");
         }
-        var incomes = recurring.incomes();
-        var expenses = recurring.expenses();
 
         ExpenseForecaster.Forecast forecast;
         try {
@@ -61,18 +56,12 @@ public class AdviceService {
         var daily = new ArrayList<AdviceContracts.DailyBalance>();
         for (var prediction : forecast.predictions()) {
             var date = prediction.date();
-            long income = incomes.stream()
-                .filter(item -> item.active() && item.paymentDay() == date.getDayOfMonth())
-                .mapToLong(item -> item.amount()).sum();
-            long fixed = expenses.stream()
-                .filter(item -> item.active() && item.paymentDay() == date.getDayOfMonth())
-                .mapToLong(item -> item.amount()).sum();
-            balance = balance + income - fixed - prediction.amount();
+            balance -= prediction.amount();
             long afterPurchase = balance - request.purchasePrice();
             minimumWithout = Math.min(minimumWithout, balance);
             minimumWith = Math.min(minimumWith, afterPurchase);
             daily.add(new AdviceContracts.DailyBalance(
-                date, income, fixed, prediction.amount(), balance, afterPurchase
+                date, prediction.amount(), balance, afterPurchase
             ));
         }
         return new AdviceContracts.Response(
@@ -80,7 +69,7 @@ public class AdviceService {
             minimumWithout, minimumWith, minimumWith < 0, List.copyOf(daily),
             List.of(
                 "현재 가용 금액은 오늘까지의 거래가 반영된 금액이며 오늘 남은 거래는 포함하지 않습니다.",
-                "활성 정기 항목은 예정일에 입력한 금액대로 발생한다고 가정합니다.",
+                "향후 수입은 반영하지 않으며 전체 지출을 예측합니다. 별도의 정기수입·고정지출 설정은 없습니다.",
                 "예측은 일 마감 기준이며 같은 날 입출금 순서에 따른 잔액 부족은 반영하지 않습니다.",
                 "빈 날짜는 기록 누락일 수 있습니다. 모델의 데이터 품질 검증이 필요합니다.",
                 "예측 오차와 추가 비상자금은 반영되지 않으며 구매 안전성을 보장하지 않습니다."

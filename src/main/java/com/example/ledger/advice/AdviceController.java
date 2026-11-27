@@ -17,3 +17,5 @@ public class AdviceController {
         return service.advise(request);
     }
 }
+
+// 구매 상담 POST 입력을 받음

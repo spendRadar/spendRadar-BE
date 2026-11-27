@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.example.ledger.advice.AdviceUnavailable;
 import com.example.ledger.chat.ChatContracts;
-import com.example.ledger.forecast.ChronosClient;
+import com.example.ledger.forecast.TimesFmClient;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -47,13 +47,13 @@ class AiClientsTest {
     }
 
     @Test
-    void serializesDatesAndChecksChronosPredictionCoverage() {
+    void serializesDatesAndChecksTimesFmPredictionCoverage() {
         response = """
             {"modelId":"test-only","predictions":[{"id":"FOOD","date":"2026-10-14","amount":123}]}
             """;
-        var client = new ChronosClient(settings, new AiHttpClient(settings));
-        var result = client.forecast(List.of(new ChronosClient.Series("FOOD",
-            List.of(new ChronosClient.Observation(LocalDate.of(2026, 10, 13), 100)))),
+        var client = new TimesFmClient(settings, new AiHttpClient(settings));
+        var result = client.forecast(List.of(new TimesFmClient.Series("FOOD",
+            List.of(new TimesFmClient.Observation(LocalDate.of(2026, 10, 13), 100)))),
             LocalDate.of(2026, 10, 14), 1);
         assertEquals(123, result.predictions().getFirst().amount());
         assertEquals("2026-10-14", requestBody.get().path("start").asText());
@@ -61,7 +61,7 @@ class AiClientsTest {
         response = """
             {"modelId":"test-only","predictions":[{"id":"OTHER","date":"2026-10-14","amount":123}]}
             """;
-        assertThrows(AdviceUnavailable.class, () -> client.forecast(List.of(new ChronosClient.Series("FOOD", List.of())),
+        assertThrows(AdviceUnavailable.class, () -> client.forecast(List.of(new TimesFmClient.Series("FOOD", List.of())),
             LocalDate.of(2026, 10, 14), 1));
     }
 

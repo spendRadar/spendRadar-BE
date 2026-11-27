@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1740" height="1430" viewBox="0 0 1740 1430"><rect width="100%" height="100%" fill="white"/>
+<text x="60" y="55" fill="#2563EB" font-size="18" font-weight="700" font-family="Malgun Gothic, Noto Sans KR, sans-serif">SPENDRADAR  /  SYSTEM FLOW</text>
+<text x="60" y="119" fill="#162438" font-size="44" font-weight="700" font-family="Malgun Gothic, Noto Sans KR, sans-serif">질문에서 소비 조언까지, 백엔드 구현도</text>
+<text x="60" y="167" fill="#5F6C7B" font-size="24" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">LLM은 질문 해석·설명  ·  Chronos는 지출 예측  ·  Spring Boot는 조회·검증·계산</text>
+<text x="60" y="203" fill="#5F6C7B" font-size="18" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">현재 구현 기준  |  프론트는 별도 개발하며 REST API로 연결</text>
+<rect x="60" y="240" width="500" height="300" rx="18" fill="white" stroke="#DBE2EA" stroke-width="2"/>
+<rect x="84" y="264" width="42" height="40" rx="10" fill="#2563EB" stroke="#2563EB" stroke-width="2"/>
+<text x="96" y="291" fill="white" font-size="24" font-weight="700" font-family="Malgun Gothic, Noto Sans KR, sans-serif">1</text>
+<text x="142" y="289" fill="#2563EB" font-size="19" font-weight="700" font-family="Malgun Gothic, Noto Sans KR, sans-serif">CLIENT → JAVA</text>
+<text x="86" y="354" fill="#162438" font-size="29" font-weight="700" font-family="Malgun Gothic, Noto Sans KR, sans-serif">사용자 질문 접수</text>
+<text x="86" y="402" fill="#162438" font-size="22" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">“이번 달 식비 예산으로 충분할까?”</text>
+<text x="86" y="437" fill="#162438" font-size="22" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">질문 + 최근 대화 + 기록 기간 전달</text>
+<text x="86" y="472" fill="#162438" font-size="22" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">입력 검증 후 상담 처리 시작</text>
+<text x="86" y="514" fill="#5F6C7B" font-size="17" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">POST /api/chat  ·  ChatController → ChatService</text>
+<rect x="620" y="240" width="500" height="300" rx="18" fill="white" stroke="#DBE2EA" stroke-width="2"/>
+<rect x="644" y="264" width="42" height="40" rx="10" fill="#7450B7" stroke="#7450B7" stroke-width="2"/>
+<text x="656" y="291" fill="white" font-size="24" font-weight="700" font-family="Malgun Gothic, Noto Sans KR, sans-serif">2</text>
+<text x="702" y="289" fill="#7450B7" font-size="19" font-weight="700" font-family="Malgun Gothic, Noto Sans KR, sans-serif">OPENAI API  ·  외부 서비스</text>
+<text x="646" y="354" fill="#162438" font-size="29" font-weight="700" font-family="Malgun Gothic, Noto Sans KR, sans-serif">질문을 구조화</text>
+<text x="646" y="402" fill="#162438" font-size="22" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">GPT-5.4 mini · Responses API</text>
+<text x="646" y="437" fill="#162438" font-size="22" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">의도 / 대상 월 / 카테고리 / 예산 추출</text>
+<text x="646" y="472" fill="#162438" font-size="22" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">JSON Schema로 응답 형식 제한</text>
+<text x="646" y="514" fill="#5F6C7B" font-size="17" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">OpenAiClient.interpret()  ·  키 인증</text>
+<rect x="1180" y="240" width="500" height="300" rx="18" fill="white" stroke="#DBE2EA" stroke-width="2"/>
+<rect x="1204" y="264" width="42" height="40" rx="10" fill="#2563EB" stroke="#2563EB" stroke-width="2"/>
+<text x="1216" y="291" fill="white" font-size="24" font-weight="700" font-family="Malgun Gothic, Noto Sans KR, sans-serif">3</text>
+<text x="1262" y="289" fill="#2563EB" font-size="19" font-weight="700" font-family="Malgun Gothic, Noto Sans KR, sans-serif">JAVA + DATABASE</text>
+<text x="1206" y="354" fill="#162438" font-size="29" font-weight="700" font-family="Malgun Gothic, Noto Sans KR, sans-serif">거래 조회와 시계열 집계</text>
+<text x="1206" y="402" fill="#162438" font-size="22" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">해석 결과를 검증하고 필요한 기록 조회</text>
+<text x="1206" y="437" fill="#162438" font-size="22" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">카테고리별 일별 변동지출 집계</text>
+<text x="1206" y="472" fill="#162438" font-size="22" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">고정지출·정기수입 설정은 별도 조회</text>
+<text x="1206" y="514" fill="#5F6C7B" font-size="17" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">Spring Data JPA / Hibernate  ↔  H2</text>
+<rect x="1180" y="620" width="500" height="300" rx="18" fill="white" stroke="#DBE2EA" stroke-width="2"/>
+<rect x="1204" y="644" width="42" height="40" rx="10" fill="#00866A" stroke="#00866A" stroke-width="2"/>
+<text x="1216" y="671" fill="white" font-size="24" font-weight="700" font-family="Malgun Gothic, Noto Sans KR, sans-serif">4</text>
+<text x="1262" y="669" fill="#00866A" font-size="19" font-weight="700" font-family="Malgun Gothic, Noto Sans KR, sans-serif">PYTHON SERVER  ·  로컬 실행</text>
+<text x="1206" y="734" fill="#162438" font-size="29" font-weight="700" font-family="Malgun Gothic, Noto Sans KR, sans-serif">미래 지출 예측</text>
+<text x="1206" y="782" fill="#162438" font-size="22" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">FastAPI + Uvicorn → pandas 데이터 정리</text>
+<text x="1206" y="817" fill="#162438" font-size="22" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">Chronos-2 모델로 일별 지출 예측</text>
+<text x="1206" y="852" fill="#162438" font-size="22" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">날짜·카테고리·예측 금액을 JSON 반환</text>
+<text x="1206" y="894" fill="#5F6C7B" font-size="17" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">ChronosClient → POST :8001/forecast → engine.py</text>
+<rect x="620" y="620" width="500" height="300" rx="18" fill="white" stroke="#DBE2EA" stroke-width="2"/>
+<rect x="644" y="644" width="42" height="40" rx="10" fill="#2563EB" stroke="#2563EB" stroke-width="2"/>
+<text x="656" y="671" fill="white" font-size="24" font-weight="700" font-family="Malgun Gothic, Noto Sans KR, sans-serif">5</text>
+<text x="702" y="669" fill="#2563EB" font-size="19" font-weight="700" font-family="Malgun Gothic, Noto Sans KR, sans-serif">JAVA  ·  업무 로직</text>
+<text x="646" y="734" fill="#162438" font-size="29" font-weight="700" font-family="Malgun Gothic, Noto Sans KR, sans-serif">예측 검증과 비교 계산</text>
+<text x="646" y="782" fill="#162438" font-size="22" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">날짜·누락·중복·금액 범위 검증</text>
+<text x="646" y="817" fill="#162438" font-size="22" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">실제 지출 + 예측 + 예정 고정지출</text>
+<text x="646" y="852" fill="#162438" font-size="22" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">월 합계 / 과거 비교 / 예산 차액 계산</text>
+<text x="646" y="894" fill="#5F6C7B" font-size="17" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">ForecastService  ·  ChatService</text>
+<rect x="60" y="620" width="500" height="300" rx="18" fill="white" stroke="#DBE2EA" stroke-width="2"/>
+<rect x="84" y="644" width="42" height="40" rx="10" fill="#7450B7" stroke="#7450B7" stroke-width="2"/>
+<text x="96" y="671" fill="white" font-size="24" font-weight="700" font-family="Malgun Gothic, Noto Sans KR, sans-serif">6</text>
+<text x="142" y="669" fill="#7450B7" font-size="19" font-weight="700" font-family="Malgun Gothic, Noto Sans KR, sans-serif">OPENAI API  ·  두 번째 호출</text>
+<text x="86" y="734" fill="#162438" font-size="29" font-weight="700" font-family="Malgun Gothic, Noto Sans KR, sans-serif">근거를 자연어로 설명</text>
+<text x="86" y="782" fill="#162438" font-size="22" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">GPT-5.4 mini에 검증된 집계 결과 전달</text>
+<text x="86" y="817" fill="#162438" font-size="22" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">소비 전망 → 근거 → 한계 → 실천 제안</text>
+<text x="86" y="852" fill="#162438" font-size="22" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">숫자는 요청할 때만, 기본은 2~3문단</text>
+<text x="86" y="894" fill="#5F6C7B" font-size="17" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">OpenAiClient.explain()  ·  explain.txt</text>
+<polyline points="560,390 610,390" fill="none" stroke="#98A5B5" stroke-width="3"/>
+<polygon points="610,390 598.4690660038693,396.00312928203925 598.4690660038693,383.99687071796075" fill="#98A5B5"/>
+<polyline points="1120,390 1170,390" fill="none" stroke="#98A5B5" stroke-width="3"/>
+<polygon points="1170,390 1158.4690660038693,396.00312928203925 1158.4690660038693,383.99687071796075" fill="#98A5B5"/>
+<polyline points="1430,540 1430,610" fill="none" stroke="#98A5B5" stroke-width="3"/>
+<polygon points="1430,610 1423.9968707179607,598.4690660038693 1436.0031292820393,598.4690660038693" fill="#98A5B5"/>
+<text x="1450" y="575" fill="#5F6C7B" font-size="18" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">HTTP / JSON</text>
+<polyline points="1180,770 1130,770" fill="none" stroke="#98A5B5" stroke-width="3"/>
+<polygon points="1130,770 1141.5309339961307,763.9968707179607 1141.5309339961307,776.0031292820393" fill="#98A5B5"/>
+<polyline points="620,770 570,770" fill="none" stroke="#98A5B5" stroke-width="3"/>
+<polygon points="570,770 581.5309339961307,763.9968707179607 581.5309339961307,776.0031292820393" fill="#98A5B5"/>
+<polyline points="310,920 310,982" fill="none" stroke="#98A5B5" stroke-width="3"/>
+<polygon points="310,982 303.99687071796075,970.4690660038693 316.00312928203925,970.4690660038693" fill="#98A5B5"/>
+<rect x="60" y="990" width="1620" height="235" rx="18" fill="#F7FAFD" stroke="#DBE2EA" stroke-width="2"/>
+<text x="88" y="1041" fill="#162438" font-size="28" font-weight="700" font-family="Malgun Gothic, Noto Sans KR, sans-serif">7  최종 응답 → 프론트에서 표시</text>
+<text x="88" y="1087" fill="#2563EB" font-size="23" font-weight="700" font-family="Malgun Gothic, Noto Sans KR, sans-serif">answer</text>
+<text x="285" y="1087" fill="#162438" font-size="23" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">자연스러운 소비 조언: 경향과 판단 이유를 설명하고 실천 방법을 제안</text>
+<text x="88" y="1127" fill="#2563EB" font-size="23" font-weight="700" font-family="Malgun Gothic, Noto Sans KR, sans-serif">forecast / budget</text>
+<text x="360" y="1127" fill="#162438" font-size="23" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">카테고리별 예측·차트·예산 비교에 사용할 구조화 데이터</text>
+<text x="88" y="1173" fill="#5F6C7B" font-size="20" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">정보 부족 → 추가 질문   |   설명 생성 실패 → 계산 결과 + 기본 안내   |   예측 실패 → 오류 응답</text>
+<text x="60" y="1283" fill="#162438" font-size="23" font-weight="700" font-family="Malgun Gothic, Noto Sans KR, sans-serif">구현 범위와 실행 구성</text>
+<text x="60" y="1323" fill="#5F6C7B" font-size="21" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">Java 21 · Spring Boot 4.1.1 · JPA · H2   /   Python · FastAPI · pandas · PyTorch · Chronos-2</text>
+<text x="60" y="1360" fill="#5F6C7B" font-size="20" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">주 흐름: 월 지출·예산 상담  |  구매 상담은 별도 분기: 최근 180일 → 향후 30일 잔액 비교</text>
+<text x="60" y="1395" fill="#5F6C7B" font-size="18" font-weight="400" font-family="Malgun Gothic, Noto Sans KR, sans-serif">거래·정기 항목은 CRUD로 저장  ·  대화·예측 결과는 현재 DB에 저장하지 않음  ·  Chronos 모델은 Python에서 로딩</text>
+</svg>

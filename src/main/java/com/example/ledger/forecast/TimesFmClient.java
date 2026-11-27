@@ -7,7 +7,7 @@ import java.util.*;
 import org.springframework.stereotype.Component;
 
 @Component
-public class ChronosClient {
+public class TimesFmClient {
     public record Observation(LocalDate date, long amount) {}
     public record Series(String id, List<Observation> history) {}
     public record Point(String id, LocalDate date, long amount) {}
@@ -16,21 +16,21 @@ public class ChronosClient {
     private final AiSettings settings;
     private final AiHttpClient http;
 
-    public ChronosClient(AiSettings settings, AiHttpClient http) {
+    public TimesFmClient(AiSettings settings, AiHttpClient http) {
         this.settings = settings;
         this.http = http;
     }
 
     public void requireConfigured() {
-        if (settings.chronosUrl() == null || settings.chronosUrl().isBlank()) {
-            throw new AdviceUnavailable(503, "MODEL_NOT_CONFIGURED", "CHRONOS_URL에 Python 예측 서버 주소를 설정해주세요.");
+        if (settings.timesfmUrl() == null || settings.timesfmUrl().isBlank()) {
+            throw new AdviceUnavailable(503, "MODEL_NOT_CONFIGURED", "TIMESFM_URL에 Python 예측 서버 주소를 설정해주세요.");
         }
     }
 
     public Result forecast(List<Series> series, LocalDate start, int days) {
         requireConfigured();
-        var response = http.post(settings.chronosUrl().replaceAll("/+$", "") + "/forecast",
-            settings.chronosToken(), Map.of("series", series, "start", start, "days", days), "CHRONOS");
+        var response = http.post(settings.timesfmUrl().replaceAll("/+$", "") + "/forecast",
+            settings.timesfmToken(), Map.of("series", series, "start", start, "days", days), "TIMESFM");
         try {
             String modelId = response.path("modelId").asText("");
             var rows = response.path("predictions");

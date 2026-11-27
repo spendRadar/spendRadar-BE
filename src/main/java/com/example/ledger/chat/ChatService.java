@@ -54,6 +54,16 @@ public class ChatService {
             fallback = "구매 후 향후 30일 예상 최소 잔액은 " + purchase.minimumWithPurchase()
                 + "원입니다. 예측 오차와 오늘 남은 거래는 반영하지 않았습니다.";
         } else {
+            boolean categoryPurchase = analysis.intent() == ChatContracts.Intent.CATEGORY_PURCHASE_CHECK;
+            if (categoryPurchase) {
+                if (analysis.purchasePrice() == null || analysis.purchasePrice() <= 0)
+                    return clarify(analysis, "구매하려는 상품의 가격을 알려주실래요?");
+                if (analysis.categories() == null || analysis.categories().size() != 1
+                    || analysis.categories().getFirst() == com.example.ledger.common.LedgerTypes.Category.INCOME)
+                    return clarify(analysis, "이 상품을 어느 지출 카테고리에 넣어 비교할까요?");
+                if (analysis.budget() == null)
+                    return clarify(analysis, "해당 월에 이 카테고리로 쓸 전체 예산은 얼마인가요? 상품 가격에 더해 예산을 알려주시면 구매 후 초과 여부를 비교해드릴게요.");
+            }
             if (analysis.month() == null) {
                 return clarify(analysis, "이번 달과 다음 달 중 어느 기간을 확인할까요?");
             }
@@ -71,17 +81,32 @@ public class ChatService {
             }
             forecast = forecasts.forecast(new ForecastContracts.Request(analysis.month(), request.historyStart(),
                 true, analysis.categories()));
-            // 일별 차트 데이터는 프론트에만 반환하고 LLM에는 설명용 집계만 보냅니다.
+            // 실제 일별 모델 출력에서 기간·요일 패턴을 계산하여 LLM 설명 근거로 전달합니다.
             evidence.put("forecast", Map.of("month", forecast.month(), "actualThrough", forecast.actualThrough(),
                 "estimatedTotal", forecast.estimatedTotal(), "assumptions", forecast.assumptions(),
                 "categories", forecast.categories().stream().map(CategoryEvidence::from).toList()));
-            fallback = forecast.month() + " 선택 카테고리의 월 지출 추정 합계는 " + forecast.estimatedTotal()
-                + "원입니다. 상세 수치와 가정은 forecast 필드를 확인해주세요.";
-            if (analysis.intent() == ChatContracts.Intent.BUDGET_CHECK) {
+            fallback = forecast.month() + "에 선택한 항목의 지출은 " + forecast.estimatedTotal()
+                + "원 정도로 예상돼요. 남은 기간의 소비에 따라 달라질 수 있어요.";
+            if (categoryPurchase) {
+                long afterPurchase = Math.addExact(forecast.estimatedTotal(), analysis.purchasePrice());
+                budget = new ChatContracts.BudgetComparison(analysis.budget(), afterPurchase,
+                    analysis.budget() - afterPurchase);
+                evidence.put("categoryPurchase", Map.of(
+                    "category", analysis.categories().getFirst().name(), "month", analysis.month(),
+                    "purchasePrice", analysis.purchasePrice(), "beforePurchase", forecast.estimatedTotal(),
+                    "afterPurchase", afterPurchase, "budget", analysis.budget(),
+                    "remainingAfterPurchase", budget.remaining(), "excessAfterPurchase", Math.max(0L,-budget.remaining()),
+                    "alreadyOverBudget", forecast.estimatedTotal()>analysis.budget(),
+                    "assumption", "기존 소비 예측에 이번 구매 전액이 추가되고 다른 소비는 그대로인 가상 시나리오입니다. 이미 기록한 거래나 기존 소비를 대체하는 구매는 중복 계산될 수 있습니다."));
+                evidence.put("budget", budget);
+                fallback = "이번 구매를 기존 예상 지출에 추가하면 해당 카테고리는 " + afterPurchase + "원 정도로 예상돼요. "
+                    + (budget.remaining()<0 ? "예산보다 " + (-budget.remaining()) + "원 많아질 수 있어요." : "예산에서 " + budget.remaining() + "원 정도 남을 것으로 보여요.")
+                    + " 다른 소비가 그대로이고 이번 구매가 추가된다는 가정이에요.";
+            } else if (analysis.intent() == ChatContracts.Intent.BUDGET_CHECK) {
                 budget = new ChatContracts.BudgetComparison(analysis.budget(), forecast.estimatedTotal(),
                     analysis.budget() - forecast.estimatedTotal());
                 evidence.put("budget", budget);
-                fallback += " 예산에서 추정 지출을 뺀 금액은 " + budget.remaining() + "원입니다.";
+                fallback += " 예산과 예상 지출의 차이는 " + budget.remaining() + "원이에요. 지출 내역에서 조정할 수 있는 항목부터 살펴보면 좋겠어요.";
             }
         }
         try {
@@ -99,14 +124,16 @@ public class ChatService {
     }
 
     private record CategoryEvidence(
-        String category, String source, long actualExpense, long predictedVariableExpense,
-        long scheduledFixedExpense, long estimatedTotal, Double previousThreeMonthAverage,
-        Double changeFromAveragePercent, List<ForecastContracts.HistoricalMonth> sameMonthHistory
+        String category, String source, long actualExpense, long predictedExpense,
+        long estimatedTotal, Double previousThreeMonthAverage,
+        Double changeFromAveragePercent, List<ForecastContracts.HistoricalMonth> sameMonthHistory,
+        ForecastPatternEvidence forecastPattern
     ) {
         static CategoryEvidence from(ForecastContracts.CategoryForecast item) {
             return new CategoryEvidence(item.category().name(), item.source(), item.actualExpense(),
-                item.predictedVariableExpense(), item.scheduledFixedExpense(), item.estimatedTotal(),
-                item.previousThreeMonthAverage(), item.changeFromAveragePercent(), item.sameMonthHistory());
+                item.predictedExpense(), item.estimatedTotal(),
+                item.previousThreeMonthAverage(), item.changeFromAveragePercent(), item.sameMonthHistory(),
+                "TIMESFM".equals(item.source()) ? ForecastPatternEvidence.from(item.dailyForecast()) : null);
         }
     }
 }

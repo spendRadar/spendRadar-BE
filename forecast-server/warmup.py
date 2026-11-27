@@ -1,4 +1,4 @@
-"""Download/load real Chronos weights and check inference using synthetic data, without touching the DB."""
+"""Download/load real TimesFm weights and check inference using synthetic data, without touching the DB."""
 
 from datetime import date
 

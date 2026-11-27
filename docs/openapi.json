@@ -1,0 +1,1700 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AI 가계부 백엔드 API",
+    "description": "단일 사용자 팀 개발용 API. 거래 입력 금액은 양수, /transactions 응답의 지출 금액은 음수입니다. 프론트 연결 가이드: docs/FRONTEND_HANDOFF.md",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Replace with your backend address"
+    }
+  ],
+  "paths": {
+    "/api/settings/history": {
+      "get": {
+        "tags": [
+          "settings-controller"
+        ],
+        "operationId": "get",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/com.example.ledger.integration.DataRevision.State"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "settings-controller"
+        ],
+        "operationId": "save",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/com.example.ledger.integration.SettingsController.HistoryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/com.example.ledger.integration.DataRevision.State"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledgers/{id}": {
+      "get": {
+        "tags": [
+          "ledger-controller"
+        ],
+        "operationId": "get_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/com.example.ledger.ledger.LedgerContracts.LedgerResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "ledger-controller"
+        ],
+        "operationId": "update",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/com.example.ledger.ledger.LedgerContracts.LedgerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/com.example.ledger.ledger.LedgerContracts.LedgerResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ledger-controller"
+        ],
+        "operationId": "delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/transactions": {
+      "get": {
+        "tags": [
+          "transaction-controller"
+        ],
+        "operationId": "list",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/com.example.ledger.ledger.TransactionContracts.Month"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "transaction-controller"
+        ],
+        "operationId": "create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/com.example.ledger.ledger.TransactionContracts.Request"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/com.example.ledger.ledger.TransactionContracts.Transaction"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/purchase-advice": {
+      "post": {
+        "tags": [
+          "advice-controller"
+        ],
+        "operationId": "advise",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/com.example.ledger.advice.AdviceContracts.Request"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/com.example.ledger.advice.AdviceContracts.Response"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledgers": {
+      "get": {
+        "tags": [
+          "ledger-controller"
+        ],
+        "operationId": "list_1",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/com.example.ledger.ledger.LedgerContracts.LedgerResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ledger-controller"
+        ],
+        "operationId": "create_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/com.example.ledger.ledger.LedgerContracts.LedgerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/com.example.ledger.ledger.LedgerContracts.LedgerResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/forecasts/refresh": {
+      "post": {
+        "tags": [
+          "stored-forecast-controller"
+        ],
+        "operationId": "refresh",
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/com.example.ledger.forecast.StoredForecasts.Response"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/forecasts/monthly": {
+      "post": {
+        "tags": [
+          "forecast-controller"
+        ],
+        "operationId": "forecast",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/com.example.ledger.forecast.ForecastContracts.Request"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/com.example.ledger.forecast.ForecastContracts.Response"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chat": {
+      "post": {
+        "tags": [
+          "chat-controller"
+        ],
+        "operationId": "chat",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/com.example.ledger.chat.ChatContracts.Request"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/com.example.ledger.chat.ChatContracts.Response"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chat/messages": {
+      "get": {
+        "tags": [
+          "stored-chat-controller"
+        ],
+        "operationId": "list_2",
+        "parameters": [
+          {
+            "name": "afterId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/com.example.ledger.chat.StoredChatService.History"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "stored-chat-controller"
+        ],
+        "operationId": "send",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/com.example.ledger.chat.StoredChatController.Request"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/com.example.ledger.chat.StoredChatService.Exchange"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/transactions/{id}": {
+      "get": {
+        "tags": [
+          "transaction-controller"
+        ],
+        "operationId": "get_2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/com.example.ledger.ledger.TransactionContracts.Transaction"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "transaction-controller"
+        ],
+        "operationId": "delete_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "transaction-controller"
+        ],
+        "operationId": "patch",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/com.example.ledger.ledger.TransactionContracts.Patch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/com.example.ledger.ledger.TransactionContracts.Transaction"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledgers/summary": {
+      "get": {
+        "tags": [
+          "ledger-controller"
+        ],
+        "operationId": "summary",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/com.example.ledger.ledger.LedgerContracts.Summary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledgers/daily-expenses": {
+      "get": {
+        "tags": [
+          "ledger-controller"
+        ],
+        "operationId": "dailyExpenses",
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/com.example.ledger.ledger.LedgerContracts.DailyExpense"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledgers/category-daily-expenses": {
+      "get": {
+        "tags": [
+          "ledger-controller"
+        ],
+        "operationId": "categoryDailyExpenses",
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "categories",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "FOOD",
+                  "TRANSPORT",
+                  "SHOPPING",
+                  "HOUSING",
+                  "HEALTH",
+                  "LEISURE",
+                  "INCOME",
+                  "OTHER"
+                ]
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/com.example.ledger.ledger.LedgerContracts.CategoryDailyExpense"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/forecasts": {
+      "get": {
+        "tags": [
+          "stored-forecast-controller"
+        ],
+        "operationId": "list_3",
+        "parameters": [
+          {
+            "name": "fromMonth",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "toMonth",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/com.example.ledger.forecast.StoredForecasts.Response"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/dashboard": {
+      "get": {
+        "tags": [
+          "dashboard-controller"
+        ],
+        "operationId": "get_3",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/com.example.ledger.integration.DashboardController.Dashboard"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/categories": {
+      "get": {
+        "tags": [
+          "category-catalog"
+        ],
+        "operationId": "selectable",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/com.example.ledger.integration.CategoryCatalog.Category"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "com.example.ledger.integration.SettingsController.HistoryRequest": {
+        "type": "object",
+        "properties": {
+          "historyStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "historyComplete": {
+            "type": "boolean"
+          },
+          "confirmedThrough": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "historyComplete",
+          "historyStart"
+        ]
+      },
+      "com.example.ledger.integration.DataRevision.State": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "historyStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "confirmedThrough": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "com.example.ledger.ledger.LedgerContracts.LedgerRequest": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "exclusiveMinimum": 0,
+            "maximum": 1000000000000
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "FOOD",
+              "TRANSPORT",
+              "SHOPPING",
+              "HOUSING",
+              "HEALTH",
+              "LEISURE",
+              "INCOME",
+              "OTHER"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "INCOME",
+              "EXPENSE"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "amount",
+          "category",
+          "date",
+          "type"
+        ]
+      },
+      "com.example.ledger.ledger.LedgerContracts.LedgerResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "FOOD",
+              "TRANSPORT",
+              "SHOPPING",
+              "HOUSING",
+              "HEALTH",
+              "LEISURE",
+              "INCOME",
+              "OTHER"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "INCOME",
+              "EXPENSE"
+            ]
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "com.example.ledger.ledger.TransactionContracts.Request": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "exclusiveMinimum": 0,
+            "maximum": 1000000000000
+          },
+          "categoryId": {
+            "type": "string",
+            "enum": [
+              "FOOD",
+              "TRANSPORT",
+              "SHOPPING",
+              "HOUSING",
+              "HEALTH",
+              "LEISURE",
+              "INCOME",
+              "OTHER"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "pattern": "income|expense"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 0
+          },
+          "paymentMethod": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "amount",
+          "name",
+          "type"
+        ]
+      },
+      "com.example.ledger.ledger.TransactionContracts.Transaction": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "categoryId": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "type": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "paymentMethod": {
+            "type": "string"
+          }
+        }
+      },
+      "com.example.ledger.advice.AdviceContracts.Request": {
+        "type": "object",
+        "properties": {
+          "itemName": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "purchasePrice": {
+            "type": "integer",
+            "format": "int64",
+            "exclusiveMinimum": 0,
+            "maximum": 1000000000000
+          },
+          "availableBalance": {
+            "type": "integer",
+            "format": "int64",
+            "maximum": 1000000000000,
+            "minimum": 0
+          }
+        },
+        "required": [
+          "availableBalance",
+          "purchasePrice"
+        ]
+      },
+      "com.example.ledger.advice.AdviceContracts.DailyBalance": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "predictedExpense": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "withoutPurchase": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "withPurchase": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "com.example.ledger.advice.AdviceContracts.Response": {
+        "type": "object",
+        "properties": {
+          "modelId": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string",
+            "format": "date"
+          },
+          "end": {
+            "type": "string",
+            "format": "date"
+          },
+          "minimumWithoutPurchase": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "minimumWithPurchase": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "projectedShortfall": {
+            "type": "boolean"
+          },
+          "dailyBalances": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/com.example.ledger.advice.AdviceContracts.DailyBalance"
+            }
+          },
+          "assumptions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "com.example.ledger.forecast.StoredForecasts.CategoryResult": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string"
+          },
+          "categoryName": {
+            "type": "string"
+          },
+          "predictedAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lowerBound": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "upperBound": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "com.example.ledger.forecast.StoredForecasts.MonthResult": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "errorCode": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "estimatedTotal": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/com.example.ledger.forecast.StoredForecasts.CategoryResult"
+            }
+          },
+          "intervalLevel": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "com.example.ledger.forecast.StoredForecasts.Response": {
+        "type": "object",
+        "properties": {
+          "forecasts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/com.example.ledger.forecast.StoredForecasts.MonthResult"
+            }
+          }
+        }
+      },
+      "com.example.ledger.forecast.ForecastContracts.Request": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\d{4}-\\d{2}"
+          },
+          "historyStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "historyComplete": {
+            "type": "boolean"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "FOOD",
+                "TRANSPORT",
+                "SHOPPING",
+                "HOUSING",
+                "HEALTH",
+                "LEISURE",
+                "INCOME",
+                "OTHER"
+              ]
+            },
+            "maxItems": 8,
+            "minItems": 0
+          }
+        },
+        "required": [
+          "historyStart",
+          "month"
+        ]
+      },
+      "com.example.ledger.forecast.ForecastContracts.CategoryForecast": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "FOOD",
+              "TRANSPORT",
+              "SHOPPING",
+              "HOUSING",
+              "HEALTH",
+              "LEISURE",
+              "INCOME",
+              "OTHER"
+            ]
+          },
+          "source": {
+            "type": "string"
+          },
+          "actualExpense": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "predictedExpense": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "estimatedTotal": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "previousThreeMonthAverage": {
+            "type": "number",
+            "format": "double"
+          },
+          "changeFromAveragePercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "sameMonthHistory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/com.example.ledger.forecast.ForecastContracts.HistoricalMonth"
+            }
+          },
+          "dailyForecast": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/com.example.ledger.forecast.ForecastContracts.DailyForecast"
+            }
+          }
+        }
+      },
+      "com.example.ledger.forecast.ForecastContracts.DailyForecast": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "predictedExpense": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "com.example.ledger.forecast.ForecastContracts.HistoricalMonth": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "recordedExpense": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "com.example.ledger.forecast.ForecastContracts.Response": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "actualThrough": {
+            "type": "string",
+            "format": "date"
+          },
+          "historyStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "modelId": {
+            "type": "string"
+          },
+          "estimatedTotal": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/com.example.ledger.forecast.ForecastContracts.CategoryForecast"
+            }
+          },
+          "assumptions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "com.example.ledger.chat.ChatContracts.Message": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "USER",
+              "ASSISTANT"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "content",
+          "role"
+        ]
+      },
+      "com.example.ledger.chat.ChatContracts.Request": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/com.example.ledger.chat.ChatContracts.Message"
+            },
+            "maxItems": 10,
+            "minItems": 0
+          },
+          "historyStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "historyComplete": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "com.example.ledger.chat.ChatContracts.Analysis": {
+        "type": "object",
+        "properties": {
+          "intent": {
+            "type": "string",
+            "enum": [
+              "FORECAST_EXPENSES",
+              "BUDGET_CHECK",
+              "PURCHASE_CHECK",
+              "CATEGORY_PURCHASE_CHECK",
+              "CLARIFY"
+            ]
+          },
+          "month": {
+            "type": "string"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "FOOD",
+                "TRANSPORT",
+                "SHOPPING",
+                "HOUSING",
+                "HEALTH",
+                "LEISURE",
+                "INCOME",
+                "OTHER"
+              ]
+            }
+          },
+          "budget": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "purchasePrice": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "availableBalance": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "clarificationQuestion": {
+            "type": "string"
+          }
+        }
+      },
+      "com.example.ledger.chat.ChatContracts.BudgetComparison": {
+        "type": "object",
+        "properties": {
+          "budget": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "estimatedExpense": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "remaining": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "com.example.ledger.chat.ChatContracts.Response": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "answer": {
+            "type": "string"
+          },
+          "explanationSource": {
+            "type": "string"
+          },
+          "interpretation": {
+            "$ref": "#/components/schemas/com.example.ledger.chat.ChatContracts.Analysis"
+          },
+          "forecast": {
+            "$ref": "#/components/schemas/com.example.ledger.forecast.ForecastContracts.Response"
+          },
+          "purchase": {
+            "$ref": "#/components/schemas/com.example.ledger.advice.AdviceContracts.Response"
+          },
+          "budget": {
+            "$ref": "#/components/schemas/com.example.ledger.chat.ChatContracts.BudgetComparison"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "com.example.ledger.chat.StoredChatController.Request": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "com.example.ledger.chat.StoredChatService.Exchange": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "userMessage": {
+            "$ref": "#/components/schemas/com.example.ledger.chat.StoredChatService.Message"
+          },
+          "assistantMessage": {
+            "$ref": "#/components/schemas/com.example.ledger.chat.StoredChatService.Message"
+          },
+          "result": {
+            "$ref": "#/components/schemas/com.example.ledger.chat.ChatContracts.Response"
+          }
+        }
+      },
+      "com.example.ledger.chat.StoredChatService.Message": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "role": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "com.example.ledger.ledger.TransactionContracts.Patch": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "exclusiveMinimum": 0,
+            "maximum": 1000000000000
+          },
+          "categoryId": {
+            "type": "string",
+            "enum": [
+              "FOOD",
+              "TRANSPORT",
+              "SHOPPING",
+              "HOUSING",
+              "HEALTH",
+              "LEISURE",
+              "INCOME",
+              "OTHER"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "pattern": "income|expense"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 0
+          },
+          "paymentMethod": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          }
+        }
+      },
+      "com.example.ledger.ledger.TransactionContracts.Day": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/com.example.ledger.ledger.TransactionContracts.Totals"
+          },
+          "transactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/com.example.ledger.ledger.TransactionContracts.Transaction"
+            }
+          }
+        }
+      },
+      "com.example.ledger.ledger.TransactionContracts.Month": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "month": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/com.example.ledger.ledger.TransactionContracts.Day"
+            }
+          }
+        }
+      },
+      "com.example.ledger.ledger.TransactionContracts.Totals": {
+        "type": "object",
+        "properties": {
+          "expense": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "income": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "com.example.ledger.ledger.LedgerContracts.Summary": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "income": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "expense": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "balance": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "com.example.ledger.ledger.LedgerContracts.DailyExpense": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "recordedExpense": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "transactionCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "com.example.ledger.ledger.LedgerContracts.CategoryDailyExpense": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "FOOD",
+              "TRANSPORT",
+              "SHOPPING",
+              "HOUSING",
+              "HEALTH",
+              "LEISURE",
+              "INCOME",
+              "OTHER"
+            ]
+          },
+          "recordedExpense": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "expenseTransactionCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "com.example.ledger.integration.DashboardController.Dashboard": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "totalIncome": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalExpense": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "balance": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "balanceDefinition": {
+            "type": "string"
+          },
+          "predictedMonthEndExpense": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "forecast": {
+            "$ref": "#/components/schemas/com.example.ledger.forecast.StoredForecasts.MonthResult"
+          }
+        }
+      },
+      "com.example.ledger.chat.StoredChatService.History": {
+        "type": "object",
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/com.example.ledger.chat.StoredChatService.Message"
+            }
+          }
+        }
+      },
+      "com.example.ledger.integration.CategoryCatalog.Category": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

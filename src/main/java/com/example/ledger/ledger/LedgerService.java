@@ -13,9 +13,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class LedgerService {
 
     private final LedgerRepository repo;
+    private final com.example.ledger.integration.DataRevision revision;
 
-    public LedgerService(LedgerRepository repo) {
+    public LedgerService(LedgerRepository repo, com.example.ledger.integration.DataRevision revision) {
         this.repo = repo;
+        this.revision = revision;
     }
 
     @Transactional(readOnly = true)
@@ -28,7 +30,7 @@ public class LedgerService {
             .toList();
     }
 
-    /** 기록된 변동지출만 날짜별로 합산합니다. 기록 누락 여부는 판단하지 않습니다. */
+    /** 기록된 전체 지출을 날짜별로 합산합니다. 기록 누락 여부는 판단하지 않습니다. */
     @Transactional(readOnly = true)
     public List<DailyExpense> dailyExpenses(LocalDate start, LocalDate end) {
         if (!start.isBefore(end) || start.plusYears(1).isBefore(end)) {
@@ -39,7 +41,7 @@ public class LedgerService {
         var counts = new HashMap<LocalDate, Long>();
         for (var item : repo.findByDateGreaterThanEqualAndDateLessThanOrderByDateDescIdDesc(start, end)) {
             counts.merge(item.date, 1L, Long::sum);
-            if (item.type == EntryType.EXPENSE && item.expenseKind == ExpenseKind.VARIABLE) {
+            if (item.type == EntryType.EXPENSE) {
                 totals.merge(item.date, item.amount, Long::sum);
             }
         }
@@ -65,7 +67,7 @@ public class LedgerService {
         }
         var totals = new HashMap<LocalDate, Map<Category, LedgerRepository.CategoryExpenseTotal>>();
         for (var row : repo.sumExpensesByDateAndCategory(
-            start, end, List.copyOf(selected), EntryType.EXPENSE, ExpenseKind.VARIABLE, ExpenseKind.FIXED
+            start, end, List.copyOf(selected), EntryType.EXPENSE
         )) {
             totals.computeIfAbsent(row.getDate(), ignored -> new EnumMap<>(Category.class))
                 .put(row.getCategory(), row);
@@ -77,8 +79,7 @@ public class LedgerService {
                 var row = day.get(category);
                 result.add(new CategoryDailyExpense(
                     date, category,
-                    row == null ? 0 : row.getVariableExpense(),
-                    row == null ? 0 : row.getFixedExpense(),
+                    row == null ? 0 : row.getExpense(),
                     row == null ? 0 : row.getTransactionCount()
                 ));
             }
@@ -92,18 +93,21 @@ public class LedgerService {
     }
 
     public LedgerResponse create(LedgerRequest r) {
+        revision.changed();
         var item = new Ledger();
         item.apply(r);
         return repo.save(item).response();
     }
 
     public LedgerResponse update(Long id, LedgerRequest r) {
+        revision.changed();
         var item = find(id);
         item.apply(r);
         return item.response();
     }
 
     public void delete(Long id) {
+        revision.changed();
         repo.delete(find(id));
     }
 
@@ -115,21 +119,15 @@ public class LedgerService {
     public Summary summary(String month) {
         long income = 0;
         long expense = 0;
-        long fixed = 0;
-        long variable = 0;
 
         for (var item : list(month)) {
             if (item.type() == EntryType.INCOME) {
                 income += item.amount();
             } else {
                 expense += item.amount();
-                if (item.expenseKind() == ExpenseKind.FIXED) {
-                    fixed += item.amount();
-                } else {
-                    variable += item.amount();
-                }
+
             }
         }
-        return new Summary(month, income, expense, income - expense, fixed, variable);
+        return new Summary(month, income, expense, income - expense);
     }
 }

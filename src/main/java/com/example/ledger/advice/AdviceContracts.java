@@ -14,7 +14,7 @@ public final class AdviceContracts {
     ) {}
 
     public record DailyBalance(
-        LocalDate date, long income, long fixedExpense, long predictedVariableExpense,
+        LocalDate date, long predictedExpense,
         long withoutPurchase, long withPurchase
     ) {}
 

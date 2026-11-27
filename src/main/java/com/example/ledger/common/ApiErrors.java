@@ -23,7 +23,7 @@ public class ApiErrors {
         e.getBindingResult()
             .getFieldErrors()
             .forEach(f -> fields.putIfAbsent(
-                f.getField().equals("expenseKindValid") ? "expenseKind" : f.getField(), f.getDefaultMessage()
+                f.getField(), f.getDefaultMessage()
             ));
         return ResponseEntity.badRequest().body(Map.of("message", "입력값을 확인해주세요.", "fields", fields));
     }

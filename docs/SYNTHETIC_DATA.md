@@ -1,3 +1,7 @@
+> 2026-11-11: TimesFM 2.5로 교체했습니다. 현재 실행법은 [TIMESFM_SETUP.md](TIMESFM_SETUP.md), 새 시연 결과는 [TIMESFM_DEMO.md](TIMESFM_DEMO.md)를 참고하세요. 아래 Chronos 실험 결과는 과거 기록입니다.
+
+> 2026-11-03: 이 문서는 이전 구조의 참고 기록입니다. 현재 4개 테이블과 제거된 기능은 [DATABASE.md](DATABASE.md), [FRONTEND_HANDOFF.md](FRONTEND_HANDOFF.md), [BACKEND_SETUP.md](BACKEND_SETUP.md)를 기준으로 합니다. 정기 설정·고정/변동 분류·영구 대화 상세 결과 저장 설명은 현재 버전에 적용되지 않습니다.
+
 # 3년치 합성 시연 데이터
 
 실제 금융 기록이 아닌, 기능 시연과 모델 연동 확인을 위한 재현 가능한 합성 데이터입니다.

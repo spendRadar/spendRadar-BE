@@ -1,0 +1,70 @@
+@baseUrl = http://localhost:8080
+@month = 2026-11
+@transactionId = 1
+
+### 카테고리
+GET {{baseUrl}}/api/categories
+
+### 거래 추가 — 응답 id를 transactionId에 복사
+POST {{baseUrl}}/api/transactions
+Content-Type: application/json
+
+{
+  "name": "점심",
+  "date": "2026-11-03",
+  "amount": 12000,
+  "categoryId": "FOOD",
+  "type": "expense",
+  "description": "API 연동 확인"
+}
+
+### 월 거래
+GET {{baseUrl}}/api/transactions?month={{month}}
+
+### 전체 거래
+GET {{baseUrl}}/api/transactions
+
+### 부분 수정
+PATCH {{baseUrl}}/api/transactions/{{transactionId}}
+Content-Type: application/json
+
+{ "amount": 15000 }
+
+### 대시보드
+GET {{baseUrl}}/api/dashboard?month={{month}}
+
+### 거래 삭제
+DELETE {{baseUrl}}/api/transactions/{{transactionId}}
+
+### 기록 상태 확인
+GET {{baseUrl}}/api/settings/history
+
+### 누락 없이 기록했음을 실제로 확인한 기간만 설정 (날짜 수정 필요)
+PUT {{baseUrl}}/api/settings/history
+Content-Type: application/json
+
+{
+  "historyStart": "2026-01-01",
+  "historyComplete": true,
+  "confirmedThrough": "2026-11-02"
+}
+
+### 저장된 이번 달/다음 달 예측 조회
+GET {{baseUrl}}/api/forecasts
+
+### 예측 재시도 요청 (202 후 GET 폴링)
+POST {{baseUrl}}/api/forecasts/refresh
+
+### 대화 — 실제 OpenAI 설정 시 API 비용 발생, 중복 자동 전송 주의
+POST {{baseUrl}}/api/chat/messages
+Content-Type: application/json
+
+{
+  "content": "이번 달 식비 예산 50만원이면 충분할까?"
+}
+
+### 대화 복원
+GET {{baseUrl}}/api/chat/messages
+
+### OpenAPI
+GET {{baseUrl}}/v3/api-docs

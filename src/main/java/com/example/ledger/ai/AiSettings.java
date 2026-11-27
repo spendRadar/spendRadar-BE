@@ -8,7 +8,7 @@ import jakarta.validation.constraints.*;
 @Validated
 public record AiSettings(
     String openaiKey, @NotBlank String openaiModel, @NotBlank String openaiBaseUrl,
-    String chronosUrl, String chronosToken,
+    String timesfmUrl, String timesfmToken,
     @Min(1) @Max(900) int timeoutSeconds,
     @Min(90) @Max(1826) int minHistoryDays
 ) {}

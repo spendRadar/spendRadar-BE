@@ -1,3 +1,7 @@
+> 2026-11-03: 이 문서는 이전 구조의 참고 기록입니다. 현재 4개 테이블과 제거된 기능은 [DATABASE.md](DATABASE.md), [FRONTEND_HANDOFF.md](FRONTEND_HANDOFF.md), [BACKEND_SETUP.md](BACKEND_SETUP.md)를 기준으로 합니다. 정기 설정·고정/변동 분류·영구 대화 상세 결과 저장 설명은 현재 버전에 적용되지 않습니다.
+
+> 2026-11-01 갱신: 아래는 초기 AI 구현 설명입니다. DB/프론트 API/대화·예측 저장의 최신 기준은 [FRONTEND_HANDOFF.md](FRONTEND_HANDOFF.md)와 [BACKEND_SETUP.md](BACKEND_SETUP.md)를 따릅니다. 아래의 저장 미구현·새 테이블 없음·MySQL 미검증 설명은 현재 버전에 적용되지 않습니다.
+
 # 현재 설계와 구현 범위
 
 ## 목표

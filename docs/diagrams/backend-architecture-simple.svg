@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1000" viewBox="0 0 1680 1000"><rect width="100%" height="100%" fill="white"/>
+<text x="60" y="56" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="21" font-weight="700" fill="#2762B2">SpendRadar</text>
+<text x="60" y="116" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="40" font-weight="700" fill="#1D2939">백엔드 시스템 구성도</text>
+<text x="60" y="162" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="23" font-weight="400" fill="#637083">주요 기술과 질문이 소비 조언으로 돌아오는 흐름</text>
+<rect x="55" y="335" width="175" height="190" rx="14" fill="white" stroke="#6A7B90" stroke-width="2"/>
+<path d="M55 391 H230" stroke="#6A7B90" stroke-width="2"/>
+<text x="106.5" y="372" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="24" font-weight="700" fill="#6A7B90">사용자</text>
+<text x="116.5" y="440" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="26" font-weight="700" fill="#1D2939">질문</text>
+<text x="94.5" y="484" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="22" font-weight="400" fill="#637083">소비 상담</text>
+<rect x="330" y="305" width="260" height="250" rx="14" fill="white" stroke="#2762B2" stroke-width="2"/>
+<path d="M330 361 H590" stroke="#2762B2" stroke-width="2"/>
+<text x="400.0" y="342" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="24" font-weight="700" fill="#2762B2">프론트엔드</text>
+<text x="416.5" y="410" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="26" font-weight="700" fill="#1D2939">웹 화면</text>
+<text x="412.0" y="454" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="22" font-weight="400" fill="#637083">질문 입력</text>
+<text x="387.5" y="490" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="22" font-weight="400" fill="#637083">답변·예측 표시</text>
+<rect x="710" y="285" width="360" height="290" rx="14" fill="white" stroke="#248368" stroke-width="2"/>
+<path d="M710 341 H1070" stroke="#248368" stroke-width="2"/>
+<text x="854.0" y="322" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="24" font-weight="700" fill="#248368">백엔드</text>
+<text x="816.0" y="390" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="26" font-weight="700" fill="#1D2939">Spring Boot</text>
+<text x="791.5" y="434" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="22" font-weight="400" fill="#637083">② 데이터 조회·집계</text>
+<text x="791.5" y="470" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="22" font-weight="400" fill="#637083">예측 검증·예산 비교</text>
+<text x="790.0" y="506" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="22" font-weight="400" fill="#637083">전체 상담 흐름 관리</text>
+<rect x="1200" y="210" width="420" height="220" rx="14" fill="white" stroke="#7752AD" stroke-width="2"/>
+<path d="M1200 266 H1620" stroke="#7752AD" stroke-width="2"/>
+<text x="1328.0" y="247" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="24" font-weight="700" fill="#7752AD">LLM · 외부 API</text>
+<text x="1329.5" y="315" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="26" font-weight="700" fill="#1D2939">GPT-5.4 mini</text>
+<text x="1310.0" y="359" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="22" font-weight="400" fill="#637083">① 질문의 의도 해석</text>
+<text x="1262.0" y="395" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="22" font-weight="400" fill="#637083">④ 예측 결과를 조언으로 작성</text>
+<rect x="1200" y="520" width="420" height="220" rx="14" fill="white" stroke="#248368" stroke-width="2"/>
+<path d="M1200 576 H1620" stroke="#248368" stroke-width="2"/>
+<text x="1295.0" y="557" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="24" font-weight="700" fill="#248368">예측 서버 · 로컬 실행</text>
+<text x="1289.0" y="625" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="26" font-weight="700" fill="#1D2939">Python · Chronos-2</text>
+<text x="1310.5078125" y="669" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="22" font-weight="400" fill="#637083">FastAPI로 요청 수신</text>
+<text x="1288.0" y="705" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="22" font-weight="400" fill="#637083">③ 카테고리별 지출 예측</text>
+<rect x="710" y="740" width="360" height="190" rx="14" fill="white" stroke="#2762B2" stroke-width="2"/>
+<path d="M710 796 H1070" stroke="#2762B2" stroke-width="2"/>
+<text x="818.0" y="777" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="24" font-weight="700" fill="#2762B2">데이터베이스</text>
+<text x="872.5" y="845" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="26" font-weight="700" fill="#1D2939">H2</text>
+<text x="775.0" y="889" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="22" font-weight="400" fill="#637083">거래·정기수입·고정지출</text>
+<polyline points="230,405 330,405" fill="none" stroke="#8592A3" stroke-width="3"/>
+<polygon points="330,405 319.4690092573155,410.75310646325045 319.4690092573155,399.24689353674955" fill="#8592A3"/>
+<text x="261.0" y="386" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="19" font-weight="400" fill="#637083">질문</text>
+<polyline points="330,475 230,475" fill="none" stroke="#8592A3" stroke-width="3"/>
+<polygon points="230,475 240.53099074268448,469.24689353674955 240.53099074268448,480.75310646325045" fill="#8592A3"/>
+<text x="261.0" y="505" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="19" font-weight="400" fill="#637083">답변</text>
+<polyline points="590,390 710,390" fill="none" stroke="#8592A3" stroke-width="3"/>
+<polygon points="710,390 699.4690092573155,395.75310646325045 699.4690092573155,384.24689353674955" fill="#8592A3"/>
+<text x="613.5" y="346" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#637083">REST API</text>
+<text x="611.0" y="373" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#637083">질문 전달</text>
+<polyline points="1070,350 1130,350 1130,320 1200,320" fill="none" stroke="#8592A3" stroke-width="3"/>
+<polygon points="1200,320 1189.4690092573155,325.75310646325045 1189.4690092573155,314.24689353674955" fill="#8592A3"/>
+<polygon points="1070,350 1080.5309907426845,344.24689353674955 1080.5309907426845,355.75310646325045" fill="#8592A3"/>
+<text x="1099.0" y="249" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#637083">해석·설명</text>
+<text x="1093.5" y="276" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="17" font-weight="400" fill="#637083">요청 / 응답</text>
+<polyline points="1070,485 1130,485 1130,630 1200,630" fill="none" stroke="#8592A3" stroke-width="3"/>
+<polygon points="1200,630 1189.4690092573155,635.7531064632504 1189.4690092573155,624.2468935367496" fill="#8592A3"/>
+<polygon points="1070,485 1080.5309907426845,479.24689353674955 1080.5309907426845,490.75310646325045" fill="#8592A3"/>
+<text x="1094.5" y="687" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="17" font-weight="400" fill="#637083">시계열 전달</text>
+<text x="1103.0" y="713" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="17" font-weight="400" fill="#637083">예측 반환</text>
+<polyline points="890,575 890,740" fill="none" stroke="#8592A3" stroke-width="3"/>
+<polygon points="890,740 884.2468935367496,729.4690092573155 895.7531064632504,729.4690092573155" fill="#8592A3"/>
+<polygon points="890,575 895.7531064632504,585.5309907426845 884.2468935367496,585.5309907426845" fill="#8592A3"/>
+<text x="920" y="653" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="20" font-weight="400" fill="#637083">저장 / 조회</text>
+<polyline points="760,575 760,650 460,650 460,555" fill="none" stroke="#8592A3" stroke-width="3"/>
+<polygon points="460,555 465.75310646325045,565.5309907426845 454.24689353674955,565.5309907426845" fill="#8592A3"/>
+<text x="488.5" y="694" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="22" font-weight="400" fill="#2762B2">조언 + 예측 결과 반환</text>
+<text x="438.0" y="588" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#637083">JSON</text>
+<text x="60" y="859" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="19" font-weight="400" fill="#637083">프론트는 별도 개발</text>
+<text x="60" y="895" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="20" font-weight="400" fill="#1D2939">① 질문 해석 → ② 데이터 집계</text>
+<text x="60" y="930" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="20" font-weight="400" fill="#1D2939">→ ③ 지출 예측 → ④ 조언 작성</text>
+<text x="60" y="979" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="17" font-weight="400" fill="#637083">현재 구현 기준 · Spring Boot가 OpenAI API와 Python 예측 서버를 각각 호출합니다.</text>
+</svg>

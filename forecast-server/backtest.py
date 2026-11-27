@@ -1,4 +1,4 @@
-"""Hold out the last N days. CSV columns: id,date,amount (daily VARIABLE expenses)."""
+"""Hold out the last N days. CSV columns: id,date,amount (daily total expenses, including recurring transactions)."""
 
 import argparse
 import json
@@ -56,7 +56,7 @@ def evaluate(frame, days):
     merged["baseline"] = [baselines[(row.id, row.date)] for row in merged.itertuples()]
     return {"modelId": engine.MODEL_ID, "holdoutStart": start.isoformat(), "days": days,
             "method": "single chronological holdout; weekly seasonal-naive baseline",
-            "categories": {item_id: {"chronos": metrics(group.amount, group.predicted),
+            "categories": {item_id: {"timesfm": metrics(group.amount, group.predicted),
                                      "seasonalNaive7": metrics(group.amount, group.baseline)}
                            for item_id, group in merged.groupby("id")}}
 

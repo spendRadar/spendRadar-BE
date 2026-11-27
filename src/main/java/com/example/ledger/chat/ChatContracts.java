@@ -12,7 +12,7 @@ public final class ChatContracts {
     private ChatContracts() {}
 
     public enum Role { USER, ASSISTANT }
-    public enum Intent { FORECAST_EXPENSES, BUDGET_CHECK, PURCHASE_CHECK, CLARIFY }
+    public enum Intent { FORECAST_EXPENSES, BUDGET_CHECK, PURCHASE_CHECK, CATEGORY_PURCHASE_CHECK, CLARIFY }
 
     public record Message(@NotNull Role role, @NotBlank @Size(max = 4000) String content) {}
 

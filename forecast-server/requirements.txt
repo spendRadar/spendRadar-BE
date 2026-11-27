@@ -1,6 +1,4 @@
-chronos-forecasting==2.3.2
-transformers==5.19.0
-accelerate==1.15.0
+timesfm[torch]==2.0.2
 fastapi==0.143.0
 uvicorn==0.54.0
 pandas==2.3.3

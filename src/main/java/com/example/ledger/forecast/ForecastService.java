@@ -5,7 +5,6 @@ import com.example.ledger.ai.AiSettings;
 import com.example.ledger.common.LedgerTypes.Category;
 import com.example.ledger.ledger.LedgerContracts.CategoryDailyExpense;
 import com.example.ledger.ledger.LedgerService;
-import com.example.ledger.recurring.RecurringService;
 import java.time.*;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
@@ -14,16 +13,14 @@ import org.springframework.stereotype.Service;
 @Service
 public class ForecastService {
     private final LedgerService ledgers;
-    private final RecurringService recurring;
-    private final ChronosClient chronos;
+    private final TimesFmClient timesfm;
     private final Clock clock;
     private final AiSettings settings;
 
-    public ForecastService(LedgerService ledgers, RecurringService recurring, ChronosClient chronos,
+    public ForecastService(LedgerService ledgers, TimesFmClient timesfm,
                            Clock clock, AiSettings settings) {
         this.ledgers = ledgers;
-        this.recurring = recurring;
-        this.chronos = chronos;
+        this.timesfm = timesfm;
         this.clock = clock;
         this.settings = settings;
     }
@@ -47,36 +44,34 @@ public class ForecastService {
         var requested = request.categories();
         var history = ledgers.categoryDailyExpenses(request.historyStart(), today,
             requested == null || requested.isEmpty() ? null : requested);
-        var fixedExpenses = recurring.expenses().stream().filter(item -> item.active()).toList();
         var selected = EnumSet.noneOf(Category.class);
         if (requested != null && !requested.isEmpty()) {
             selected.addAll(requested);
         } else {
             history.stream().filter(day -> day.expenseTransactionCount() > 0)
                 .forEach(day -> selected.add(day.category()));
-            fixedExpenses.forEach(item -> selected.add(item.category()));
         }
         if (selected.isEmpty()) {
-            throw new AdviceUnavailable(422, "INSUFFICIENT_HISTORY", "분석할 지출 기록이나 고정지출 설정이 없습니다.");
+            throw new AdviceUnavailable(422, "INSUFFICIENT_HISTORY", "분석할 지출 기록이 없습니다.");
         }
 
         var byCategory = new EnumMap<Category, List<CategoryDailyExpense>>(Category.class);
         selected.forEach(category -> byCategory.put(category, new ArrayList<>()));
         history.stream().filter(day -> selected.contains(day.category()))
             .forEach(day -> byCategory.get(day.category()).add(day));
-        var series = new ArrayList<ChronosClient.Series>();
+        var series = new ArrayList<TimesFmClient.Series>();
         for (var category : selected) {
             var days = byCategory.get(category);
-            if (days.stream().anyMatch(day -> day.recordedVariableExpense() > 0)) {
-                series.add(new ChronosClient.Series(category.name(), days.stream()
-                    .map(day -> new ChronosClient.Observation(day.date(), day.recordedVariableExpense())).toList()));
+            if (days.stream().anyMatch(day -> day.recordedExpense() > 0)) {
+                series.add(new TimesFmClient.Series(category.name(), days.stream()
+                    .map(day -> new TimesFmClient.Observation(day.date(), day.recordedExpense())).toList()));
             }
         }
         var end = month.plusMonths(1).atDay(1);
         var predictions = new HashMap<String, Map<LocalDate, Long>>();
         String modelId = "not-used";
         if (!series.isEmpty()) {
-            var result = chronos.forecast(series, today, (int) ChronoUnit.DAYS.between(today, end));
+            var result = timesfm.forecast(series, today, (int) ChronoUnit.DAYS.between(today, end));
             modelId = result.modelId();
             result.predictions().forEach(point -> predictions
                 .computeIfAbsent(point.id(), ignored -> new HashMap<>()).put(point.date(), point.amount()));
@@ -87,22 +82,18 @@ public class ForecastService {
         for (var category : selected) {
             var days = byCategory.get(category);
             long actual = days.stream().filter(day -> YearMonth.from(day.date()).equals(month))
-                .mapToLong(day -> day.recordedVariableExpense() + day.recordedFixedExpense()).sum();
+                .mapToLong(day -> day.recordedExpense()).sum();
             var forecastDays = new ArrayList<ForecastContracts.DailyForecast>();
             LocalDate first = month.atDay(1).isAfter(today) ? month.atDay(1) : today;
             first.datesUntil(end).forEach(date -> {
-                long fixed = fixedExpenses.stream()
-                    .filter(item -> item.category() == category && item.paymentDay() == date.getDayOfMonth())
-                    .mapToLong(item -> item.amount()).sum();
                 long variable = predictions.getOrDefault(category.name(), Map.of()).getOrDefault(date, 0L);
-                forecastDays.add(new ForecastContracts.DailyForecast(date, variable, fixed));
+                forecastDays.add(new ForecastContracts.DailyForecast(date, variable));
             });
-            long variable = forecastDays.stream().mapToLong(ForecastContracts.DailyForecast::variableExpense).sum();
-            long fixed = forecastDays.stream().mapToLong(ForecastContracts.DailyForecast::scheduledFixedExpense).sum();
-            long total = actual + variable + fixed;
+            long variable = forecastDays.stream().mapToLong(ForecastContracts.DailyForecast::predictedExpense).sum();
+            long total = actual + variable;
             Double average = request.historyStart().isAfter(baselineStart) ? null : days.stream()
                 .filter(day -> !day.date().isBefore(baselineStart) && day.date().isBefore(currentMonth.atDay(1)))
-                .mapToLong(day -> day.recordedVariableExpense() + day.recordedFixedExpense()).sum() / 3.0;
+                .mapToLong(day -> day.recordedExpense()).sum() / 3.0;
             Double change = average == null || average == 0 ? null : (total - average) * 100.0 / average;
             var sameMonths = new ArrayList<ForecastContracts.HistoricalMonth>();
             for (int years = 1; years <= 4; years++) {
@@ -110,13 +101,13 @@ public class ForecastService {
                 if (!pastMonth.atDay(1).isBefore(request.historyStart())
                     && !pastMonth.plusMonths(1).atDay(1).isAfter(today)) {
                     long sum = days.stream().filter(day -> YearMonth.from(day.date()).equals(pastMonth))
-                        .mapToLong(day -> day.recordedVariableExpense() + day.recordedFixedExpense()).sum();
+                        .mapToLong(day -> day.recordedExpense()).sum();
                     sameMonths.add(new ForecastContracts.HistoricalMonth(pastMonth.toString(), sum));
                 }
             }
             categories.add(new ForecastContracts.CategoryForecast(category,
-                predictions.containsKey(category.name()) ? "CHRONOS" : "NO_VARIABLE_HISTORY",
-                actual, variable, fixed, total, average, change, sameMonths, forecastDays));
+                predictions.containsKey(category.name()) ? "TIMESFM" : "NO_EXPENSE_HISTORY",
+                actual, variable, total, average, change, sameMonths, forecastDays));
         }
         categories.sort(Comparator.comparingLong(ForecastContracts.CategoryForecast::estimatedTotal).reversed());
         return new ForecastContracts.Response(month.toString(), today.minusDays(1), request.historyStart(), modelId,
@@ -124,9 +115,9 @@ public class ForecastService {
             List.of(
                 "실제 지출은 어제까지 반영하며 오늘부터의 금액은 예측입니다. 오늘 입력한 거래도 이번 예측의 학습·실적에서 제외합니다.",
                 "사용자가 선택 기간의 기록이 완전하다고 확인한 경우에만 빈 날짜를 0원으로 처리합니다.",
-                "변동지출 이력이 없는 카테고리는 AI 예측 없이 예정 고정지출과 실적만 반영합니다.",
-                "미래 고정지출은 현재 활성 설정을 사용합니다. 과거 고정지출이 자동 반복된다고 추측하지 않습니다.",
-                "변동지출은 일별 예측 중앙값을 합한 추정치입니다. 월 합계의 평균·중앙값·신뢰구간은 아니며 음수 예측은 0원으로 보정합니다.",
+                "지출 이력이 없는 카테고리는 AI 예측 없이 실적만 반영합니다.",
+                "고정/변동 구분 없이 기록된 전체 지출을 예측하며 정기수입·고정지출을 별도로 더하지 않습니다.",
+                "지출은 일별 예측 중앙값을 합한 추정치입니다. 월 합계의 평균·중앙값·신뢰구간은 아니며 음수 예측은 0원으로 보정합니다.",
                 "비교 평균은 현재 달 이전의 완료된 3개월이며 예측 오차·확률은 검증되지 않았습니다."
             ));
     }

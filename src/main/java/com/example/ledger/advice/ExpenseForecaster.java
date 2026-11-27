@@ -15,4 +15,4 @@ public interface ExpenseForecaster {
 }
 
 
-// 모델 호출 인터페이스. 실제 HTTP 호출은 forecast/ChronosExpenseForecaster에서 구현합니다.
+// 모델 호출 인터페이스. 실제 HTTP 호출은 forecast/TimesFmExpenseForecaster에서 구현합니다.

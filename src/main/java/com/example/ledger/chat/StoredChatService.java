@@ -29,13 +29,24 @@ public class StoredChatService {
         return new Message(Objects.requireNonNull(key.getKey()).longValue(),role,content,now.atZone(clock.getZone()).toOffsetDateTime());
     }
     public synchronized Exchange send(String content) {
+        return sendInternal(content,null);
+    }
+    public record StreamEvent(String event,Object data) {}
+    public synchronized Exchange sendStreaming(String content,java.util.function.Consumer<StreamEvent> sink) {
+        return sendInternal(content,sink);
+    }
+    private Exchange sendInternal(String content,java.util.function.Consumer<StreamEvent> sink) {
         var recent=db.query("SELECT * FROM chat_message ORDER BY id DESC LIMIT 10",mapper());
         Collections.reverse(recent);
         var history=recent.stream().map(m->new ChatContracts.Message(ChatContracts.Role.valueOf(m.role.toUpperCase(Locale.ROOT)),
             m.content.length()>4000?m.content.substring(0,4000):m.content)).toList();
         var user=insert("user",content); var state=settings.read();
         // The four-column table stores text only; failed calls leave the question without a fake answer.
-        var answer=chat.chat(new ChatContracts.Request(content,history,state.historyStart(),state.complete(LocalDate.now(clock))));
+        if(sink!=null) sink.accept(new StreamEvent("user",user));
+        var request=new ChatContracts.Request(content,history,state.historyStart(),state.complete(LocalDate.now(clock)));
+        var answer=sink==null ? chat.chat(request) : chat.chat(request,
+            text -> sink.accept(new StreamEvent("delta",java.util.Map.of("text",text))),
+            status -> sink.accept(new StreamEvent("status",java.util.Map.of("text",status))));
         return new Exchange(answer.status(),user,insert("assistant",answer.answer()),answer);
     }
 }

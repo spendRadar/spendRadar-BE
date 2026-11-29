@@ -133,3 +133,19 @@ PUT /settings/history:
 `POST /api/transactions` 수입 최소 요청: `{"name":"급여 출처 메모","amount":300000,"type":"income"}`. date 생략 시 서울 기준 오늘, categoryId는 INCOME으로 고정, paymentMethod는 null로 저장합니다. name에는 출처/메모를 넣습니다. 지출은 기존처럼 date와 지출 categoryId가 필수입니다. 지출→수입 수정 시 기존 지출 카테고리·결제수단을 제거하며 수입→지출 수정 시 지출 카테고리를 지정해야 합니다. 양수 금액만 입력하고 응답은 수입 +, 지출 - 부호를 유지합니다.
 
 백엔드는 기본적으로 시작할 때 chat_message만 삭제합니다. 과거 대화가 다음 서버 실행의 LLM 문맥에도 포함되지 않습니다. 거래·예측·카테고리는 보존합니다. 같은 실행 중 대화 저장·조회는 계속 동작합니다. 보존이 필요하면 CHAT_CLEAR_ON_STARTUP=false로 실행합니다.
+
+### 실시간 답변 스트리밍
+
+프론트 채팅은 `POST /api/chat/messages/stream`을 사용합니다. 요청은 기존과 같은 `{"content":"질문"}`이며 응답은 `text/event-stream`입니다.
+
+- `user`: 저장된 사용자 메시지
+- `status`: `{"text":"소비 기록으로 예상 지출을 계산하고 있어요."}` 등 진행 안내
+- `delta`: `{"text":"텍스트 조각"}`. 도착 순서대로 이어 붙입니다. 조각은 단어 경계가 아닐 수 있습니다.
+- `done`: 기존 `Exchange` 구조. 임시 답변을 최종 `assistantMessage`로 교체합니다.
+- `error`: `{"message":"안내 문구"}`. 중단된 부분 답변은 완료 메시지로 저장하지 않습니다. 이미 보낸 부분 답변 뒤에 대체 답변을 이어 붙이지 않습니다.
+
+질문 해석은 구조화 JSON으로 완료 후 처리하며 TimesFM 예측 후 설명 생성 단계부터 OpenAI `response.output_text.delta`를 실시간 전달합니다. 불충분한 입력의 추가 질문은 `done`으로 한 번에 반환합니다. 기존 비스트리밍 POST와 조회 API는 유지됩니다.
+
+프론트는 fetch/ReadableStream과 TextDecoder로 한국어와 줄바꿈을 보존하고, 중복 전송을 막으며 페이지 이탈 시 요청을 취소합니다. 실패한 요청은 자동 재전송하지 않습니다. 정상 완료한 답변만 저장합니다. 오류 시 사용자 질문은 기록에 남습니다.
+
+테스트: `node tests/chat-stream.mjs` (프론트 폴더), `gradlew.bat test bootJar` (백엔드). 실제 스트리밍 확인 결과는 로컬 `data/streaming-verification/stream-report.json`을 참조합니다.

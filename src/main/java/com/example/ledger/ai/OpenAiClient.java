@@ -63,6 +63,31 @@ public class OpenAiClient {
         return result.path("answer").asText();
     }
 
+    public String explainStream(String question, Object evidence, java.util.function.Consumer<String> delta) {
+        if(settings.openaiKey()==null || settings.openaiKey().isBlank())
+            throw new AdviceUnavailable(503,"LLM_NOT_CONFIGURED","OPENAI_API_KEY를 설정해주세요.");
+        var answer=new StringBuilder();
+        var completed=new java.util.concurrent.atomic.AtomicBoolean();
+        var body=Map.of("model",settings.openaiModel(),"store",false,"stream",true,
+            "instructions",explanationPrompt+"\n응답은 JSON이나 코드 블록이 아닌 사용자에게 보여줄 답변 본문만 출력합니다.",
+            "input",List.of(Map.of("role","user","content",json.writeValueAsString(Map.of("question",question,"evidence",evidence)))),
+            "reasoning",Map.of("effort","none"),"max_output_tokens",1600);
+        http.stream(settings.openaiBaseUrl().replaceAll("/+$", "")+"/responses",settings.openaiKey(),body,event -> {
+            switch(event.path("type").asText()) {
+                case "response.output_text.delta" -> {
+                    String text=event.path("delta").asText();
+                    answer.append(text); delta.accept(text);
+                }
+                case "response.completed" -> completed.set("completed".equals(event.path("response").path("status").asText()));
+                case "response.refusal.delta" -> throw new AdviceUnavailable(422,"LLM_REFUSED","질문을 소비 상담 내용으로 다시 작성해주세요.");
+                case "response.failed", "response.incomplete", "error" -> throw invalidResponse();
+                default -> { }
+            }
+        });
+        if(!completed.get() || answer.toString().isBlank()) throw invalidResponse();
+        return answer.toString();
+    }
+
     private JsonNode call(String instructions, Object input, String name, Object schema) {
         if (settings.openaiKey() == null || settings.openaiKey().isBlank()) {
             throw new AdviceUnavailable(503, "LLM_NOT_CONFIGURED", "OPENAI_API_KEY를 설정해주세요.");

@@ -22,6 +22,12 @@ public class ChatService {
     }
 
     public ChatContracts.Response chat(ChatContracts.Request request) {
+        return chat(request,null,ignored -> {});
+    }
+
+    public ChatContracts.Response chat(ChatContracts.Request request, java.util.function.Consumer<String> delta,
+                                        java.util.function.Consumer<String> progress) {
+        progress.accept("질문을 확인하고 있어요.");
         var analysis = llm.interpret(request, LocalDate.now(clock));
         if (analysis.intent() == ChatContracts.Intent.CLARIFY) {
             return clarify(analysis, analysis.clarificationQuestion() == null
@@ -44,6 +50,7 @@ public class ChatService {
             if (request.historyStart().isAfter(LocalDate.now(clock).minusDays(180))) {
                 return clarify(analysis, "구매 상담에는 최근 180일의 누락 없는 거래 기록이 필요합니다.");
             }
+            progress.accept("앞으로의 지출과 잔액을 계산하고 있어요.");
             purchase = purchases.advise(new AdviceContracts.Request(null,
                 analysis.purchasePrice(), analysis.availableBalance()));
             evidence.put("purchase", Map.of(
@@ -79,6 +86,7 @@ public class ChatService {
             if (analysis.intent() == ChatContracts.Intent.BUDGET_CHECK && analysis.budget() == null) {
                 return clarify(analysis, "선택한 기간과 카테고리에 사용할 예산을 알려주세요.");
             }
+            progress.accept("소비 기록으로 예상 지출을 계산하고 있어요.");
             forecast = forecasts.forecast(new ForecastContracts.Request(analysis.month(), request.historyStart(),
                 true, analysis.categories()));
             // 실제 일별 모델 출력에서 기간·요일 패턴을 계산하여 LLM 설명 근거로 전달합니다.
@@ -109,10 +117,17 @@ public class ChatService {
                 fallback += " 예산과 예상 지출의 차이는 " + budget.remaining() + "원이에요. 지출 내역에서 조정할 수 있는 항목부터 살펴보면 좋겠어요.";
             }
         }
+        var emitted = new java.util.concurrent.atomic.AtomicBoolean();
         try {
-            return new ChatContracts.Response("COMPLETED", llm.explain(request.message(), evidence),
+            progress.accept("소비 조언을 작성하고 있어요.");
+            String text = delta == null ? llm.explain(request.message(), evidence) : llm.explainStream(request.message(),evidence,part -> {
+                if(!part.isEmpty()) emitted.set(true);
+                delta.accept(part);
+            });
+            return new ChatContracts.Response("COMPLETED", text,
                 "LLM", analysis, forecast, purchase, budget, List.of());
         } catch (AdviceUnavailable e) {
+            if(emitted.get()) throw e; // Never append a fallback to a partial answer.
             return new ChatContracts.Response("COMPLETED", fallback, "TEMPLATE", analysis,
                 forecast, purchase, budget, List.of("LLM 설명 생성 실패: " + e.code()));
         }

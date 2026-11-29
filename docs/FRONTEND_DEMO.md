@@ -54,3 +54,5 @@ deliverables/frontend-api-integration.patch는 e146045 프론트 코드에 적�
 추가 변경 패치 `deliverables/frontend-income-ui.patch`는 기존 frontend-api-integration.patch가 반영된 소스에 적용합니다. `deliverables/frontend-income-ui.zip`에는 변경한 소스 파일도 포함했습니다. 실제 실행용 프론트 소스는 계속 build/frontend-integration에 있으므로 gradle clean 전에 패치나 ZIP을 보존하세요.
 
 검증: 타입 검사·프론트 빌드, 브라우저 수입 등록(25만원)·수정(30만원)·재진입 날짜 확인, 백엔드 테스트 및 파일 H2 재시작 후 대화 삭제·거래/예측 보존 확인.
+
+채팅은 실제 OpenAI 스트리밍을 사용합니다. 질문 확인·예측 계산 중에는 진행 안내를 표시하고, 설명 생성 시에는 도착하는 텍스트 조각부터 출력합니다. 기존처럼 문장별 줄바꿈을 유지합니다. 최종 답변이 완료되면 대화 기록에 저장하며 중단된 부분 답변은 저장하지 않습니다. 변경 후 백엔드 JAR와 프론트 build/client 모두 갱신해야 합니다.

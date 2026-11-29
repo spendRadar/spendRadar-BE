@@ -219,4 +219,33 @@ class FrontendIntegrationTest {
         var dashboard=body(call("GET","/api/dashboard?month="+YearMonth.now(clock),null),200);
         assertEquals(250000,dashboard.path("balance").asLong());
     }
+
+    @Test void streamsDeltasThenPersistsOnlyCompletedAnswer() throws Exception {
+        var today=LocalDate.now(clock);
+        revision.save(today.minusDays(180),today.minusDays(1));
+        when(llm.interpret(any(),any())).thenReturn(new ChatContracts.Analysis(ChatContracts.Intent.FORECAST_EXPENSES,
+            YearMonth.now(clock).toString(),List.of(Category.FOOD),null,null,null,null));
+        when(model.forecast(any())).thenReturn(new ForecastContracts.Response(YearMonth.now(clock).toString(),
+            today.minusDays(1),today.minusDays(180),"test",12000,List.of(),List.of()));
+        when(llm.explainStream(anyString(),any(),any())).thenAnswer(call -> {
+            java.util.function.Consumer<String> delta=call.getArgument(2);
+            delta.accept("약 1만 "); delta.accept("2천 원이에요.\n확인해보세요.");
+            return "약 1만 2천 원이에요.\n확인해보세요.";
+        });
+        var response=call("POST","/api/chat/messages/stream","{\"content\":\"식비 예상 알려줘\"}");
+        assertEquals(200,response.statusCode());
+        assertTrue(response.headers().firstValue("Content-Type").orElse("").contains("text/event-stream"));
+        assertTrue(response.body().contains("event:delta"),response.body());
+        assertTrue(response.body().contains("event:done"));
+        assertEquals(2,db.queryForObject("SELECT COUNT(*) FROM chat_message",Integer.class));
+        assertEquals("약 1만 2천 원이에요.\n확인해보세요.",db.queryForObject("SELECT content FROM chat_message WHERE role='assistant'",String.class));
+        doAnswer(call -> {
+            java.util.function.Consumer<String> delta=call.getArgument(2); delta.accept("미완성");
+            throw new AdviceUnavailable(502,"OPENAI_UNAVAILABLE","연결이 끊겼어요.");
+        }).when(llm).explainStream(anyString(),any(),any());
+        var failed=call("POST","/api/chat/messages/stream","{\"content\":\"다시 알려줘\"}");
+        assertTrue(failed.body().contains("event:error"));
+        assertFalse(failed.body().contains("event:done"));
+        assertEquals(1,db.queryForObject("SELECT COUNT(*) FROM chat_message WHERE role='assistant'",Integer.class));
+    }
 }

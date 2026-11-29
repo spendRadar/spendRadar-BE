@@ -92,4 +92,47 @@ class AiClientsTest {
         assertFalse(error.getMessage().contains(response));
         assertEquals("OPENAI_UNAVAILABLE", error.code());
     }
+
+    @Test void streamsTextBeforeCompletionAndPreservesKoreanAndLineBreaks() throws Exception {
+        var observed=new java.util.concurrent.CountDownLatch(1);
+        var upstreamFailure=new java.util.concurrent.atomic.AtomicReference<Throwable>();
+        server.createContext("/stream", exchange -> {
+            try {
+                var body=json.readTree(new String(exchange.getRequestBody().readAllBytes(),StandardCharsets.UTF_8));
+                assertTrue(body.path("stream").asBoolean());
+                exchange.getResponseHeaders().add("Content-Type","text/event-stream");
+                exchange.sendResponseHeaders(200,0);
+                var out=exchange.getResponseBody();
+                out.write(("data: "+json.writeValueAsString(Map.of("type","response.output_text.delta","delta","식비는 약 "))+"\n\n").getBytes(StandardCharsets.UTF_8));
+                out.flush();
+                assertTrue(observed.await(3,java.util.concurrent.TimeUnit.SECONDS),"First delta must arrive before response completes");
+                out.write(("data: "+json.writeValueAsString(Map.of("type","response.output_text.delta","delta","86만 원이에요.\n주말 지출을 확인해보세요."))+"\n\n"+
+                    "data: {\"type\":\"response.completed\",\"response\":{\"status\":\"completed\"}}\n\n").getBytes(StandardCharsets.UTF_8));
+                out.close();
+            } catch(Throwable e) { upstreamFailure.set(e); }
+            finally { exchange.close(); }
+        });
+        var streamingSettings=new AiSettings("test-key","test-model",settings.openaiBaseUrl()+"/stream", "", "",5,90);
+        // Use a path-specific handler at /stream/responses.
+        var parts=new ArrayList<String>();
+        String answer=new OpenAiClient(streamingSettings,new AiHttpClient(streamingSettings)).explainStream("질문",Map.of(),part -> {
+            parts.add(part); observed.countDown();
+        });
+        assertNull(upstreamFailure.get());
+        assertEquals(2,parts.size());
+        assertEquals("식비는 약 86만 원이에요.\n주말 지출을 확인해보세요.",answer);
+    }
+
+    @Test void neverTreatsTruncatedUpstreamAsCompletedAnswer() {
+        server.createContext("/truncated",exchange -> {
+            exchange.getResponseHeaders().add("Content-Type","text/event-stream");
+            byte[] bytes="data: {\"type\":\"response.output_text.delta\",\"delta\":\"partial\"}\n\n".getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200,bytes.length);
+            exchange.getResponseBody().write(bytes); exchange.close();
+        });
+        var opts=new AiSettings("test-key","test-model",settings.openaiBaseUrl()+"/truncated","","",5,90);
+        var parts=new ArrayList<String>();
+        assertThrows(AdviceUnavailable.class,()->new OpenAiClient(opts,new AiHttpClient(opts)).explainStream("질문",Map.of(),parts::add));
+        assertEquals(List.of("partial"),parts);
+    }
 }

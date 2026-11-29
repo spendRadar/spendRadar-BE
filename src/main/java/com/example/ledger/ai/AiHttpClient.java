@@ -50,4 +50,41 @@ public class AiHttpClient {
             throw new AdviceUnavailable(502, provider + "_INVALID_RESPONSE", "모델 응답 형식이 올바르지 않습니다.");
         }
     }
+
+    /** Reads SSE incrementally; a deadline also closes a stalled response body. */
+    public void stream(String url, String token, Object body, java.util.function.Consumer<JsonNode> event) {
+        var request = HttpRequest.newBuilder(URI.create(url))
+            .timeout(Duration.ofSeconds(settings.timeoutSeconds()))
+            .header("Content-Type", "application/json").header("Accept", "text/event-stream")
+            .header("Authorization", "Bearer " + token)
+            .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build();
+        try {
+            var response=client.send(request,HttpResponse.BodyHandlers.ofInputStream());
+            try (var input=response.body(); var deadline=java.util.concurrent.Executors.newSingleThreadScheduledExecutor()) {
+                deadline.schedule(() -> { try { input.close(); } catch(IOException ignored) {} },settings.timeoutSeconds(),java.util.concurrent.TimeUnit.SECONDS);
+                if(response.statusCode()<200 || response.statusCode()>=300) {
+                    deadline.shutdownNow();
+                    throw new AdviceUnavailable(502,"OPENAI_UNAVAILABLE","AI 서버 호출에 실패했어요. 인증과 사용 한도를 확인해주세요.");
+                }
+                try (var reader=new java.io.BufferedReader(new java.io.InputStreamReader(input,java.nio.charset.StandardCharsets.UTF_8))) {
+                    var data=new StringBuilder();
+                    String line;
+                    while((line=reader.readLine())!=null) {
+                        if(line.isEmpty()) {
+                            if(!data.isEmpty() && !"[DONE]".equals(data.toString())) event.accept(json.readTree(data.toString()));
+                            data.setLength(0);
+                        } else if(line.startsWith("data:")) {
+                            if(!data.isEmpty()) data.append('\n');
+                            data.append(line.substring(5).stripLeading());
+                        }
+                    }
+                } finally { deadline.shutdownNow(); }
+            }
+        } catch(InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new AdviceUnavailable(502,"OPENAI_UNAVAILABLE","응답 생성이 중단됐어요.");
+        } catch(IOException e) {
+            throw new AdviceUnavailable(502,"OPENAI_UNAVAILABLE","AI 서버 연결이 끊겼거나 응답 시간이 초과됐어요.");
+        }
+    }
 }

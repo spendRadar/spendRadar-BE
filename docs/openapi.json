@@ -443,6 +443,36 @@
         }
       }
     },
+    "/api/chat/messages/stream": {
+      "post": {
+        "tags": [
+          "stored-chat-controller"
+        ],
+        "operationId": "stream",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/com.example.ledger.chat.StoredChatController.Request"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.springframework.web.servlet.mvc.method.annotation.SseEmitter"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/transactions/{id}": {
       "get": {
         "tags": [
@@ -1342,6 +1372,7 @@
               "BUDGET_CHECK",
               "PURCHASE_CHECK",
               "CATEGORY_PURCHASE_CHECK",
+              "SPENDING_REVIEW",
               "CLARIFY"
             ]
           },
@@ -1378,6 +1409,22 @@
           },
           "clarificationQuestion": {
             "type": "string"
+          },
+          "comparisonBasis": {
+            "type": "string"
+          },
+          "adjustmentCategory": {
+            "type": "string",
+            "enum": [
+              "FOOD",
+              "TRANSPORT",
+              "SHOPPING",
+              "HOUSING",
+              "HEALTH",
+              "LEISURE",
+              "INCOME",
+              "OTHER"
+            ]
           }
         }
       },
@@ -1427,6 +1474,198 @@
             "items": {
               "type": "string"
             }
+          },
+          "spending": {
+            "$ref": "#/components/schemas/com.example.ledger.chat.SpendingEvidenceService.Evidence"
+          },
+          "adjustment": {
+            "$ref": "#/components/schemas/com.example.ledger.chat.PurchaseAdjustmentEvidence"
+          }
+        }
+      },
+      "com.example.ledger.chat.PurchaseAdjustmentEvidence": {
+        "type": "object",
+        "properties": {
+          "basis": {
+            "type": "string"
+          },
+          "purchaseCategory": {
+            "type": "string",
+            "enum": [
+              "FOOD",
+              "TRANSPORT",
+              "SHOPPING",
+              "HOUSING",
+              "HEALTH",
+              "LEISURE",
+              "INCOME",
+              "OTHER"
+            ]
+          },
+          "referenceAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "beforePurchase": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "purchasePrice": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "afterPurchase": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "requiredSavings": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "adjustmentCategory": {
+            "type": "string",
+            "enum": [
+              "FOOD",
+              "TRANSPORT",
+              "SHOPPING",
+              "HOUSING",
+              "HEALTH",
+              "LEISURE",
+              "INCOME",
+              "OTHER"
+            ]
+          },
+          "remainingAdjustmentForecast": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "remainingAfterAdjustment": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "assessment": {
+            "type": "string"
+          },
+          "purchaseCategoryName": {
+            "type": "string"
+          },
+          "adjustmentCategoryName": {
+            "type": "string"
+          },
+          "lowPurchaseEstimate": {
+            "type": "boolean"
+          },
+          "recordedExamples": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/com.example.ledger.chat.SpendingEvidenceService.Merchant"
+            }
+          }
+        }
+      },
+      "com.example.ledger.chat.SpendingEvidenceService.CategorySpending": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "FOOD",
+              "TRANSPORT",
+              "SHOPPING",
+              "HOUSING",
+              "HEALTH",
+              "LEISURE",
+              "INCOME",
+              "OTHER"
+            ]
+          },
+          "categoryName": {
+            "type": "string"
+          },
+          "actualExpense": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "transactionCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "previousThreeMonthSamePeriodAverage": {
+            "type": "number",
+            "format": "double"
+          },
+          "increaseFromSamePeriod": {
+            "type": "number",
+            "format": "double"
+          },
+          "merchants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/com.example.ledger.chat.SpendingEvidenceService.Merchant"
+            }
+          },
+          "largestEntries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/com.example.ledger.chat.SpendingEvidenceService.Entry"
+            }
+          }
+        }
+      },
+      "com.example.ledger.chat.SpendingEvidenceService.Entry": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "name": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "com.example.ledger.chat.SpendingEvidenceService.Evidence": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "actualThrough": {
+            "type": "string",
+            "format": "date"
+          },
+          "hasHistoricalComparison": {
+            "type": "boolean"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/com.example.ledger.chat.SpendingEvidenceService.CategorySpending"
+            }
+          }
+        }
+      },
+      "com.example.ledger.chat.SpendingEvidenceService.Merchant": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "averageTicket": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -1476,6 +1715,15 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "org.springframework.web.servlet.mvc.method.annotation.SseEmitter": {
+        "type": "object",
+        "properties": {
+          "timeout": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

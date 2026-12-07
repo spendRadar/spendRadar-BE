@@ -14,8 +14,31 @@ class ChatServiceTest {
     private final OpenAiClient llm = mock(OpenAiClient.class);
     private final ForecastService forecast = mock(ForecastService.class);
     private final AdviceService purchase = mock(AdviceService.class);
+    private final SpendingEvidenceService spending = mock(SpendingEvidenceService.class);
     private final ChatService service = new ChatService(llm, forecast, purchase,
-        Clock.fixed(Instant.parse("2026-10-14T00:00:00Z"), ZoneId.of("Asia/Seoul")));
+        Clock.fixed(Instant.parse("2026-10-14T00:00:00Z"), ZoneId.of("Asia/Seoul")), spending);
+
+    @Test void reviewsRecordedOverspendingWithoutForecastingOrReaddingPurchases() {
+        when(llm.interpret(any(),any())).thenReturn(new ChatContracts.Analysis(
+            ChatContracts.Intent.SPENDING_REVIEW,"2026-10",List.of(),60000L,null,null,null));
+        var food=new SpendingEvidenceService.CategorySpending(
+            com.example.ledger.common.LedgerTypes.Category.FOOD,"식비",67400,3,68000.0,-600.0,
+            List.of(new SpendingEvidenceService.Merchant("한솥",30000,2,15000)),List.of());
+        when(spending.summarize(any(),any(),any(),any())).thenReturn(new SpendingEvidenceService.Evidence(
+            "2026-10",LocalDate.of(2026,10,13),true,List.of(food)));
+        when(llm.explain(anyString(),any())).thenAnswer(call -> {
+            var tree=new tools.jackson.databind.json.JsonMapper().valueToTree(call.getArgument(1));
+            assertFalse(tree.has("forecast"));
+            assertEquals(7400,tree.path("actualBudgetCheck").path("excess").asLong());
+            assertEquals("한솥",tree.path("recordedSpending").path("categories").get(0).path("merchants").get(0).path("name").asString());
+            return "실제 식비가 예산을 초과했어요.";
+        });
+        var result=service.chat(new ChatContracts.Request("이미 쓴 식비를 확인해줘",List.of(),LocalDate.of(2025,1,1),true));
+        assertEquals(-7400,result.budget().remaining());
+        assertNull(result.forecast());
+        assertNotNull(result.spending());
+        verifyNoInteractions(forecast,purchase);
+    }
 
     @Test
     void asksForMissingPurchaseBalanceWithoutInvokingPrediction() {
@@ -65,14 +88,40 @@ class ChatServiceTest {
         verify(llm).explain(anyString(),any());
     }
 
-    @Test void asksForCategoryBudgetWithoutInventingIt() {
+    @Test void asksForExplicitlyRequestedCategoryBudgetWithoutInventingIt() {
         when(llm.interpret(any(),any())).thenReturn(new ChatContracts.Analysis(
             ChatContracts.Intent.CATEGORY_PURCHASE_CHECK,"2026-10",
-            List.of(com.example.ledger.common.LedgerTypes.Category.SHOPPING),null,150000L,null,null));
-        var result=service.chat(new ChatContracts.Request("15만원 운동화 살까?",List.of(),LocalDate.of(2025,1,1),true));
+            List.of(com.example.ledger.common.LedgerTypes.Category.SHOPPING),null,150000L,null,null,"BUDGET",null));
+        var result=service.chat(new ChatContracts.Request("쇼핑 예산 안에서 15만원 운동화 살까?",List.of(),LocalDate.of(2025,1,1),true));
         assertEquals("NEEDS_CLARIFICATION",result.status());
         assertTrue(result.answer().contains("예산"));
         verifyNoInteractions(forecast,purchase);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.NullSource
+    @org.junit.jupiter.params.provider.ValueSource(strings={"FORECAST"})
+    void shortPurchaseQuestionUsesForecastWithoutInventingBudgetOrBalance(String basis) {
+        var shopping=com.example.ledger.common.LedgerTypes.Category.SHOPPING;
+        var food=com.example.ledger.common.LedgerTypes.Category.FOOD;
+        when(llm.interpret(any(),any())).thenReturn(new ChatContracts.Analysis(
+            ChatContracts.Intent.CATEGORY_PURCHASE_CHECK,"2026-10",List.of(shopping),null,350000L,null,null,basis,null));
+        when(forecast.forecast(any())).thenReturn(new ForecastContracts.Response(
+            "2026-10",LocalDate.of(2026,10,13),LocalDate.of(2025,1,1),"test-only",600000,
+            List.of(new ForecastContracts.CategoryForecast(shopping,"TIMESFM",0,100000,100000,null,null,List.of(),List.of()),
+                new ForecastContracts.CategoryForecast(food,"TIMESFM",0,500000,500000,null,null,List.of(),List.of())),List.of()));
+        when(llm.explain(anyString(),any())).thenReturn("기존 소비 예측과 추가 구매를 비교했어요.");
+        var result=service.chat(new ChatContracts.Request("이번 달에 35만원 운동화 사도 될까?",List.of(),LocalDate.of(2025,1,1),true));
+        assertEquals("COMPLETED",result.status());
+        assertEquals("FORECAST",result.interpretation().comparisonBasis());
+        assertNull(result.budget());
+        assertNull(result.interpretation().availableBalance());
+        assertEquals(450000,result.adjustment().afterPurchase());
+        assertEquals(350000,result.adjustment().requiredSavings());
+        assertEquals("FORECAST_REFERENCE",result.adjustment().basis());
+        assertEquals(food,result.adjustment().adjustmentCategory());
+        assertEquals("CONDITIONAL_ONLY",result.adjustment().assessment());
+        verifyNoInteractions(purchase);
     }
 
     @org.junit.jupiter.params.ParameterizedTest
@@ -83,16 +132,17 @@ class ChatServiceTest {
             List.of(com.example.ledger.common.LedgerTypes.Category.SHOPPING),limit,150000L,null,null));
         when(forecast.forecast(any())).thenAnswer(call -> {
             ForecastContracts.Request req=call.getArgument(0);
-            assertEquals(List.of(com.example.ledger.common.LedgerTypes.Category.SHOPPING),req.categories());
+            assertNull(req.categories());
             return new ForecastContracts.Response("2026-10",LocalDate.of(2026,10,13),LocalDate.of(2025,1,1),
-                "test-only",baseline,List.of(),List.of());
+                "test-only",baseline,List.of(new ForecastContracts.CategoryForecast(
+                    com.example.ledger.common.LedgerTypes.Category.SHOPPING,"TIMESFM",0,baseline,baseline,null,null,List.of(),List.of())),List.of());
         });
         when(llm.explain(anyString(),any())).thenAnswer(call -> {
             var tree=new tools.jackson.databind.json.JsonMapper().valueToTree(call.getArgument(1));
-            var scenario=tree.path("categoryPurchase");
+            var scenario=tree.path("purchaseAdjustment");
             assertEquals(baseline+150000,scenario.path("afterPurchase").asLong());
-            assertEquals(Math.max(0,-remaining),scenario.path("excessAfterPurchase").asLong());
-            assertEquals(baseline>limit,scenario.path("alreadyOverBudget").asBoolean());
+            assertEquals(Math.max(0,-remaining),scenario.path("requiredSavings").asLong());
+
             return "구매 후 예산을 비교했어요.";
         });
         var result=service.chat(new ChatContracts.Request("운동화 사도 될까?",List.of(),LocalDate.of(2025,1,1),true));

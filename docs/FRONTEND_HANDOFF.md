@@ -121,11 +121,11 @@ PUT /settings/history:
 
 ### 카테고리별 추가 구매 상담
 
-`interpretation.intent=CATEGORY_PURCHASE_CHECK`가 추가되었습니다. 예: “20만 원 운동화를 추가로 살까? 이번 달 쇼핑 전체 예산은 30만 원이야.” 가격·분류·예산이 부족하면 `NEEDS_CLARIFICATION` 응답을 반환합니다. 다음 요청의 history에 앞선 대화를 포함하세요.
+`interpretation.intent=CATEGORY_PURCHASE_CHECK`가 추가되었습니다. 예: “20만 원 운동화를 추가로 살까? 이번 달 쇼핑 전체 예산은 30만 원이야.” 가격·분류가 부족하거나 명시적으로 요청한 예산 비교의 예산 액수가 없으면 `NEEDS_CLARIFICATION` 응답을 반환합니다. 다음 요청의 history에 앞선 대화를 포함하세요.
 
-이 의도에서는 `forecast`가 구매 전 카테고리 월 예상액이고 `budget.estimatedExpense`는 여기에 구매 가격을 더한 금액입니다. `budget.remaining`이 음수면 예상 예산 초과입니다. `purchase`는 null이며 기존 PURCHASE_CHECK의 잔액 예측 구조와 다릅니다. 예산은 요청 대화에서 받으며 영구 저장하지 않습니다. 구매는 다른 소비에 추가되는 가상 시나리오이고 거래를 자동 등록하지 않습니다.
+이 의도에서는 `adjustment.beforePurchase`가 구매 전 해당 카테고리 월 예상액이고 `budget.estimatedExpense`는 여기에 구매 가격을 더한 금액입니다. `budget.remaining`이 음수면 예상 예산 초과입니다. `purchase`는 null이며 기존 PURCHASE_CHECK의 잔액 예측 구조와 다릅니다. 예산은 요청 대화에서 받으며 영구 저장하지 않습니다. 구매는 다른 소비에 추가되는 가상 시나리오이고 거래를 자동 등록하지 않습니다.
 
-답변 표시: LLM `answer`는 문장 사이에 빈 줄(`\n\n`)을 넣도록 요청합니다. 프론트는 줄바꿈이 보이도록 `white-space: pre-wrap` 또는 동등한 텍스트 렌더링을 적용하세요. HTML 문자열로 직접 삽입하지 말고 텍스트로 렌더링합니다.
+답변 표시: LLM `answer`는 문장 사이에 줄바꿈 하나(`\n`)만 넣고 빈 줄은 넣지 않도록 요청합니다. 프론트는 줄바꿈이 보이도록 `white-space: pre-wrap` 또는 동등한 텍스트 렌더링을 적용하세요. HTML 문자열로 직접 삽입하지 말고 텍스트로 렌더링합니다.
 
 
 ### 2026-11-19 수입과 대화 정책
@@ -144,8 +144,26 @@ PUT /settings/history:
 - `done`: 기존 `Exchange` 구조. 임시 답변을 최종 `assistantMessage`로 교체합니다.
 - `error`: `{"message":"안내 문구"}`. 중단된 부분 답변은 완료 메시지로 저장하지 않습니다. 이미 보낸 부분 답변 뒤에 대체 답변을 이어 붙이지 않습니다.
 
-질문 해석은 구조화 JSON으로 완료 후 처리하며 TimesFM 예측 후 설명 생성 단계부터 OpenAI `response.output_text.delta`를 실시간 전달합니다. 불충분한 입력의 추가 질문은 `done`으로 한 번에 반환합니다. 기존 비스트리밍 POST와 조회 API는 유지됩니다.
+질문 해석은 구조화 JSON으로 완료 후 처리하며 실제 내역 조회 또는 TimesFM 예측 후 설명 생성 단계부터 OpenAI `response.output_text.delta`를 실시간 전달합니다. 불충분한 입력의 추가 질문은 `done`으로 한 번에 반환합니다. 기존 비스트리밍 POST와 조회 API는 유지됩니다.
 
 프론트는 fetch/ReadableStream과 TextDecoder로 한국어와 줄바꿈을 보존하고, 중복 전송을 막으며 페이지 이탈 시 요청을 취소합니다. 실패한 요청은 자동 재전송하지 않습니다. 정상 완료한 답변만 저장합니다. 오류 시 사용자 질문은 기록에 남습니다.
 
 테스트: `node tests/chat-stream.mjs` (프론트 폴더), `gradlew.bat test bootJar` (백엔드). 실제 스트리밍 확인 결과는 로컬 `data/streaming-verification/stream-report.json`을 참조합니다.
+
+### 실제 내역 분석과 구매 조정
+
+`SPENDING_REVIEW` 의도를 추가했습니다. 이 의도에서는 TimesFM을 호출하지 않고 `forecast=null`을 반환합니다. 서버는 `TransactionService`를 통해 어제까지의 실제 지출을 조회하고 카테고리별 합계·상호별 합계/횟수·큰 거래 최대 5건을 집계합니다. 직전 3개월의 같은 일수와 비교하며, 기록 시작일이 충분하지 않으면 비교값은 null입니다. 전체 거래 원문·메모·결제수단을 LLM에 보내지 않습니다.
+
+해석 결과에 `comparisonBasis`(BUDGET/FORECAST/null), `adjustmentCategory`(절약 대상 카테고리/null)를 추가했습니다. 구매 카테고리는 기존 categories 한 개로 유지합니다. 상품 종류와 가격만 주어진 일반 구매 질문은 기본적으로 FORECAST 기준으로 계산합니다. 예산이 없다는 이유로 예산·잔액을 다시 요구하지 않으며, 명시적인 잔액 기반 상담만 PURCHASE_CHECK로 분류합니다. 명시적인 예산 한도 질문에서 액수가 빠진 경우에는 BUDGET 기준으로 예산을 확인합니다. AI 예상액을 예산으로 간주하지 않습니다. 기간 생략은 이번 달입니다.
+
+응답의 `spending`은 실제 내역 집계, `adjustment`는 서버의 구매 조정 계산입니다. 구매 시 forecast는 관련 카테고리를 함께 포함할 수 있으므로 구매 카테고리 금액은 adjustment.beforePurchase/afterPurchase를 사용합니다. budget은 실제 사용자 예산이 있는 경우에만 제공합니다.
+
+`requiredSavings`는 구매 후 카테고리 전망이 기준을 초과하는 금액입니다. 조정 대상의 남은 predictedExpense보다 필요액이 작아도 `CONDITIONAL_ONLY`이며 실제 절약과 재배분이 이루어지는 경우에만 총지출 증가를 상쇄한다는 뜻입니다. 조정액이 더 크면 `EXCEEDS_REMAINING_FORECAST`, 비교 불가이면 `NO_COMPARISON`, 같은 카테고리이면 `SAME_CATEGORY`로 표시합니다. 카테고리 예산을 자동으로 변경하지 않습니다. 예측금액은 현금이나 절약 가능한 금액이 아닙니다.
+
+쇼핑 월 예상액이 직전 3개월 평균의 절반 미만이면 `lowPurchaseEstimate=true`로 설명 주의를 제공합니다. 이는 정확도 교정이나 통계적 신뢰도 점수가 아닙니다. 모델 자체의 불규칙 지출 예측 한계는 남아 있습니다.
+
+합성 자료만 사용하는 실호출 검증: `python scripts/audit_presentation_prompts.py`. 개인 DB를 사용하지 않고 별도 메모리 H2와 생성한 합성 거래를 사용하며, 설정된 OpenAI API 유료 호출이 발생합니다. 결과는 data/presentation-audit-release/results.json에 저장합니다.
+
+충당 불가(`EXCEEDS_REMAINING_FORECAST`)는 별도 설명 프롬프트를 사용하여 조건부 구매 가능 문구가 섞이지 않게 합니다. 검증 스크립트의 `--cases 1 5 6`으로 특정 질문만 선택할 수 있고, 선택 실행 결과는 cases-1-5-6 하위 폴더에 저장합니다.
+
+짧은 구매 예: “이번 달에 35만 원짜리 나이키 운동화 사도 될까?” → CATEGORY_PURCHASE_CHECK, SHOPPING, purchasePrice=350000, budget=null, comparisonBasis=FORECAST. 비교 기준은 기존 예상 지출이고 예산·잔액을 새로 생성하지 않습니다. 다른 카테고리의 예산을 쇼핑 예산으로 이어받지 않습니다.

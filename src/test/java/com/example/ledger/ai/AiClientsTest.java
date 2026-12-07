@@ -135,4 +135,27 @@ class AiClientsTest {
         assertThrows(AdviceUnavailable.class,()->new OpenAiClient(opts,new AiHttpClient(opts)).explainStream("질문",Map.of(),parts::add));
         assertEquals(List.of("partial"),parts);
     }
+
+    @Test void defaultsOmittedPurchaseMonthAndPreservesAdjustmentParameters() {
+        var analysis=new ChatContracts.Analysis(ChatContracts.Intent.CATEGORY_PURCHASE_CHECK,null,
+            List.of(com.example.ledger.common.LedgerTypes.Category.SHOPPING),null,10000L,null,null,
+            "FORECAST",com.example.ledger.common.LedgerTypes.Category.FOOD);
+        response=json.writeValueAsString(Map.of("status","completed","output",List.of(Map.of("type","message","content",
+            List.of(Map.of("type","output_text","text",json.writeValueAsString(analysis)))))));
+        var result=new OpenAiClient(settings,new AiHttpClient(settings)).interpret(
+            new ChatContracts.Request("양말 살까?",List.of(),null,false),LocalDate.of(2026,12,4));
+        assertEquals("2026-12",result.month());assertEquals("FORECAST",result.comparisonBasis());
+        assertNull(result.budget());assertEquals(com.example.ledger.common.LedgerTypes.Category.FOOD,result.adjustmentCategory());
+    }
+
+    @Test void rejectedPurchaseUsesExplanationWithoutFeasibleTransferInstructions() {
+        response=json.writeValueAsString(Map.of("status","completed","output",List.of(Map.of("type","message","content",
+            List.of(Map.of("type","output_text","text","{\"answer\":\"식비만으로는 부족해요.\"}"))))));
+        var result=new OpenAiClient(settings,new AiHttpClient(settings)).explain("노트북 구매",Map.of(
+            "purchaseAdjustment",Map.of("assessment","EXCEEDS_REMAINING_FORECAST")));
+        assertEquals("식비만으로는 부족해요.",result);
+        var instructions=requestBody.get().path("instructions").asString();
+        assertTrue(instructions.contains("지정한 카테고리만 줄여서는 충당하기 어려운"));
+        assertFalse(instructions.contains("assessment=CONDITIONAL_ONLY"));
+    }
 }

@@ -1,14 +1,101 @@
 {
   "type": "object",
   "additionalProperties": false,
-  "required": ["intent", "month", "categories", "budget", "purchasePrice", "availableBalance", "clarificationQuestion"],
+  "required": [
+    "intent",
+    "month",
+    "categories",
+    "budget",
+    "purchasePrice",
+    "availableBalance",
+    "clarificationQuestion",
+    "comparisonBasis",
+    "adjustmentCategory"
+  ],
   "properties": {
-    "intent": {"type": "string", "enum": ["FORECAST_EXPENSES", "BUDGET_CHECK", "PURCHASE_CHECK", "CATEGORY_PURCHASE_CHECK", "CLARIFY"]},
-    "month": {"type": ["string", "null"]},
-    "categories": {"type": "array", "items": {"type": "string", "enum": ["FOOD", "TRANSPORT", "SHOPPING", "HOUSING", "HEALTH", "LEISURE", "INCOME", "OTHER"]}},
-    "budget": {"type": ["integer", "null"]},
-    "purchasePrice": {"type": ["integer", "null"]},
-    "availableBalance": {"type": ["integer", "null"]},
-    "clarificationQuestion": {"type": ["string", "null"]}
+    "intent": {
+      "type": "string",
+      "enum": [
+        "FORECAST_EXPENSES",
+        "BUDGET_CHECK",
+        "PURCHASE_CHECK",
+        "CATEGORY_PURCHASE_CHECK",
+        "CLARIFY",
+        "SPENDING_REVIEW"
+      ]
+    },
+    "month": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "categories": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "FOOD",
+          "TRANSPORT",
+          "SHOPPING",
+          "HOUSING",
+          "HEALTH",
+          "LEISURE",
+          "INCOME",
+          "OTHER"
+        ]
+      }
+    },
+    "budget": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "purchasePrice": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "availableBalance": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "clarificationQuestion": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "comparisonBasis": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "BUDGET",
+        "FORECAST",
+        null
+      ]
+    },
+    "adjustmentCategory": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "FOOD",
+        "TRANSPORT",
+        "SHOPPING",
+        "HOUSING",
+        "HEALTH",
+        "LEISURE",
+        "OTHER",
+        null
+      ]
+    }
   }
 }

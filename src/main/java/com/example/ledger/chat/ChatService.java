@@ -29,6 +29,11 @@ public class ChatService {
 
     public ChatContracts.Response chat(ChatContracts.Request request, java.util.function.Consumer<String> delta,
                                         java.util.function.Consumer<String> progress) {
+        return chat(request,null,delta,progress);
+    }
+
+    public ChatContracts.Response chat(ChatContracts.Request request, LocalDate confirmedThrough,
+                                        java.util.function.Consumer<String> delta, java.util.function.Consumer<String> progress) {
         progress.accept("질문을 확인하고 있어요.");
         var analysis = llm.interpret(request, LocalDate.now(clock));
         if (analysis.intent() == ChatContracts.Intent.CLARIFY) {
@@ -37,6 +42,13 @@ public class ChatService {
         }
         if (!Boolean.TRUE.equals(request.historyComplete()) || request.historyStart() == null) {
             return clarify(analysis, "거래 기록 시작일을 지정하고 그 이후의 기록에 누락이 없는지 확인해주세요.");
+        }
+        var today = LocalDate.now(clock);
+        var requiredThrough = analysis.intent() == ChatContracts.Intent.PURCHASE_CHECK
+            || analysis.intent() == ChatContracts.Intent.SPENDING_REVIEW
+            ? today.minusDays(1) : today.withDayOfMonth(1).minusDays(1);
+        if (confirmedThrough != null && confirmedThrough.isBefore(requiredThrough)) {
+            return clarify(analysis, requiredThrough + "까지의 거래 기록에 누락이 없는지 확인해주세요.");
         }
 
         ForecastContracts.Response forecast = null;
@@ -83,13 +95,13 @@ public class ChatService {
                 }
             }
             if (analysis.month() == null) {
-                return clarify(analysis, "이번 달과 다음 달 중 어느 기간을 확인할까요?");
+                return clarify(analysis, "이번 달의 어떤 지출을 확인할까요?");
             }
             try {
                 var month = YearMonth.parse(analysis.month());
                 var now = YearMonth.now(clock);
-                if (!month.equals(now) && !month.equals(now.plusMonths(1))) {
-                    return clarify(analysis, "현재는 이번 달과 다음 달 지출 예측을 지원합니다.");
+                if (!month.equals(now)) {
+                    return clarify(analysis, "현재는 직전 월 말일까지의 기록으로 이번 달 지출을 예측해요. 다음 달 예측은 이번 달 기록이 마감된 뒤 다음 달 1일부터 가능해요.");
                 }
             } catch (DateTimeException e) {
                 return clarify(analysis, "예측할 달을 다시 알려주세요.");
@@ -99,8 +111,10 @@ public class ChatService {
             }
             progress.accept(analysis.intent()==ChatContracts.Intent.SPENDING_REVIEW
                 ? "실제 소비 내역을 확인하고 있어요." : "소비 기록으로 예상 지출을 계산하고 있어요.");
+            var spendingEnd = confirmedThrough != null && confirmedThrough.isBefore(today.minusDays(1))
+                ? confirmedThrough.plusDays(1) : today;
             spending=spendingService.summarize(YearMonth.parse(analysis.month()),categoryPurchase?null:analysis.categories(),
-                request.historyStart(),LocalDate.now(clock));
+                request.historyStart(),spendingEnd);
             evidence.put("recordedSpending",spending);
             if(spending!=null) {
                 var focus=spending.categories().stream().filter(c->c.increaseFromSamePeriod()!=null && c.increaseFromSamePeriod()>0)
@@ -128,7 +142,7 @@ public class ChatService {
                 fallback = forecast.month() + "에 선택한 항목의 지출은 " + forecast.estimatedTotal()
                     + "원 정도로 예상돼요. 남은 기간의 소비에 따라 달라질 수 있어요.";
                 if (categoryPurchase) {
-                    adjustment=PurchaseAdjustmentEvidence.calculate(analysis,forecast,spending);
+                    adjustment=PurchaseAdjustmentEvidence.calculate(analysis,forecast,spending,LocalDate.now(clock));
                     long afterPurchase=adjustment.afterPurchase();
                     if(analysis.budget()!=null) {
                         budget=new ChatContracts.BudgetComparison(analysis.budget(),afterPurchase,analysis.budget()-afterPurchase);

@@ -118,9 +118,11 @@ class FrontendIntegrationTest {
         confirmed();
         when(model.forecast(any())).thenAnswer(c->prediction(((ForecastContracts.Request)c.getArgument(0)).month()));
         forecasts.process(); forecasts.process();
-        verify(model,times(2)).forecast(any());
-        assertEquals(2,db.queryForObject("SELECT COUNT(*) FROM forecast_result",Integer.class));
-        var first=body(call("GET","/api/forecasts",null),200).path("forecasts").get(0);
+        verify(model,times(1)).forecast(argThat(r->r.month().equals(YearMonth.now(clock).toString())));
+        assertEquals(1,db.queryForObject("SELECT COUNT(*) FROM forecast_result",Integer.class));
+        var listed=body(call("GET","/api/forecasts",null),200).path("forecasts");
+        assertEquals(1,listed.size());
+        var first=listed.get(0);
         assertEquals("READY",first.path("status").asText()); assertFalse(first.path("stale").asBoolean());
         assertEquals(15000,first.path("categories").get(0).path("predictedAmount").asLong());
         assertTrue(first.path("intervalLevel").isNull());
@@ -151,8 +153,24 @@ class FrontendIntegrationTest {
         assertEquals("INSUFFICIENT_HISTORY",forecasts.month(YearMonth.now(clock)).status());
         body(call("PUT","/api/settings/history",json.writeValueAsString(Map.of("historyStart",LocalDate.now(clock).minusYears(1),"historyComplete",true))),200);
         assertEquals(LocalDate.now(clock).minusDays(1).toString(),body(call("GET","/api/settings/history",null),200).path("confirmedThrough").asText());
-        revision.save(LocalDate.now(clock).minusYears(1),LocalDate.now(clock).minusDays(2));
+        revision.save(LocalDate.now(clock).minusYears(1),YearMonth.now(clock).atDay(1).minusDays(2));
         assertEquals("INSUFFICIENT_HISTORY",forecasts.month(YearMonth.now(clock)).status());
+    }
+
+    @Test void monthEndConfirmationIsEnoughAndLegacyFutureForecastIsHidden() {
+        var current=YearMonth.now(clock);
+        revision.save(current.minusYears(1).atDay(1),current.atDay(1).minusDays(1));
+        when(model.forecast(any())).thenAnswer(c->prediction(((ForecastContracts.Request)c.getArgument(0)).month()));
+        forecasts.process();
+        assertEquals("READY",forecasts.month(current).status());
+        verify(model,times(1)).forecast(argThat(r->r.month().equals(current.toString())));
+        db.update("INSERT INTO forecast_result(`month`,category_id,amount,generated_at) VALUES(?,?,?,?)",
+            current.plusMonths(1).toString(),"FOOD",99999,LocalDateTime.now(clock));
+        var future=forecasts.month(current.plusMonths(1));
+        assertEquals("NOT_AVAILABLE",future.status());
+        assertNull(future.estimatedTotal());
+        assertNull(future.generatedAt());
+        assertTrue(future.categories().isEmpty());
     }
 
     @Test void chatPersistsFourFieldsAndLoadsFollowupContext() throws Exception {

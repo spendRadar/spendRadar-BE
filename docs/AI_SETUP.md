@@ -70,7 +70,7 @@ API 키를 비워두어도 서버와 기존 CRUD는 실행됩니다.
 아래 날짜는 예시입니다. 실제 서버의 현재 달에 맞춰 변경하세요.
 시계열 입력은 현재 **일별 거래 기록** 기준입니다. 월별 합계만 있는 자료를 하루 거래인 것처럼 넣지 마세요.
 최소 90일은 입력 검증 기준일 뿐 정확도를 보장하지 않습니다. 연간 패턴 평가에는 여러 해의 실제 기록이 필요합니다.
-`historyStart`부터 어제까지 전체 기록을 넣은 뒤에만 `historyComplete=true`로 보냅니다.
+월 예측은 `historyStart`부터 직전 월 말일까지 전체 기록을 넣은 뒤에만 `historyComplete=true`로 보냅니다. 실제 소비 내역 상담과 30일 잔액 상담은 어제까지의 확인이 필요합니다.
 미입력 날짜를 무지출 0원으로 간주해도 되는지 프론트가 사용자에게 확인해야 합니다.
 
 ### 직접 월 예측
@@ -86,12 +86,12 @@ API 키를 비워두어도 서버와 기존 CRUD는 실행됩니다.
 }
 ```
 
-categories 생략/빈 배열이면 기록 또는 활성 고정지출이 있는 카테고리를 선택합니다.
-응답에는 `estimatedTotal`, 카테고리별 `actualExpense`, `predictedVariableExpense`, `scheduledFixedExpense`,
+categories 생략/빈 배열이면 전월 말일까지 지출 기록이 있는 카테고리를 선택합니다.
+응답에는 `estimatedTotal`, 카테고리별 `actualExpense`, `predictedExpense`,
 `estimatedTotal`, `previousThreeMonthAverage`, `changeFromAveragePercent`, `sameMonthHistory`, `dailyForecast`가 포함됩니다.
-현재 달은 어제까지 실제값 + 오늘부터 남은 기간 예측입니다. 오늘 입력한 거래는 이 응답에서 제외합니다.
-다음 달은 해당 월 전체 예측입니다. 이전 3개월 평균은 현재 달 이전의 완료된 3개월입니다.
-카테고리별 source가 `NO_VARIABLE_HISTORY`이면 변동지출 AI 예측을 하지 않은 것입니다.
+이번 달만 요청할 수 있으며 직전 월 말일까지의 데이터로 이번 달 전체를 예측합니다. `actualThrough`는 전월 말일이며 `actualExpense=0`, `predictedExpense=estimatedTotal`입니다. 이번 달 실제 거래는 예상 합계에 더하지 않습니다.
+다음 달은 이번 달 데이터 마감 후 다음 달 1일부터 예측합니다. 이전 3개월 평균은 현재 달 이전의 완료된 3개월입니다.
+카테고리별 source가 `NO_EXPENSE_HISTORY`이면 지출 이력이 없어 AI 예측 없이 0원으로 처리한 것입니다.
 
 ### 자연어 대화
 

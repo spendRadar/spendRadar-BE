@@ -49,7 +49,7 @@ Content-Type: application/json
   "confirmedThrough": "2026-11-02"
 }
 
-### 저장된 이번 달/다음 달 예측 조회
+### 저장된 이번 달 예측 조회 (다음 달은 월 마감 후 계산)
 GET {{baseUrl}}/api/forecasts
 
 ### 예측 재시도 요청 (202 후 GET 폴링)

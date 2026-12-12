@@ -1,5 +1,6 @@
 package com.example.ledger.integration;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -13,6 +14,10 @@ public class DataRevision {
     }
     public record State(long revision,LocalDate historyStart,LocalDate confirmedThrough) {
         public boolean complete(LocalDate today) { return historyStart!=null&&confirmedThrough!=null&&!confirmedThrough.isBefore(today.minusDays(1)); }
+        public boolean completeForMonth(YearMonth month) {
+            return historyStart!=null&&historyStart.isBefore(month.atDay(1))&&confirmedThrough!=null
+                &&!confirmedThrough.isBefore(month.atDay(1).minusDays(1));
+        }
     }
     public synchronized State read() { return state; }
     public void changed() {

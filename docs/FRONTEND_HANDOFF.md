@@ -17,7 +17,7 @@
 | PATCH | /transactions/{id} | 부분 수정, 200 |
 | DELETE | /transactions/{id} | 삭제, 204 |
 | GET | /dashboard?month=2026-11 | 총수입·총지출·차액·월말 예상 지출 |
-| GET | /forecasts | 저장된 이번 달/다음 달 예측 |
+| GET | /forecasts | 저장된 이번 달 예측 |
 | GET | /forecasts?fromMonth=2026-11&toMonth=2026-12 | 최대 120개월의 저장 결과 |
 | POST | /forecasts/refresh | 재계산 요청, 202 |
 | GET | /chat/messages | 대화 본문 전체 조회 |
@@ -67,11 +67,13 @@ balance는 해당 월 수입−지출이며 실제 계좌 잔액/이월금이 �
 예측 응답 예시(숫자는 설명용):
 
 ```json
-{"forecasts":[{"month":"2026-12","status":"READY","stale":false,"errorCode":null,"generatedAt":"2026-11-03T14:00:00+09:00","estimatedTotal":350000,"categories":[{"categoryId":"FOOD","categoryName":"식비 / 카페","predictedAmount":350000,"lowerBound":null,"upperBound":null}],"intervalLevel":null}]}
+{"forecasts":[{"month":"2026-12","status":"READY","stale":false,"errorCode":null,"generatedAt":"2026-12-02T14:00:00+09:00","estimatedTotal":350000,"categories":[{"categoryId":"FOOD","categoryName":"식비 / 카페","predictedAmount":350000,"lowerBound":null,"upperBound":null}],"intervalLevel":null}]}
 ```
 
-- 이번 달 = 어제까지 실제 전체 지출 + 오늘부터 월말까지 예상 전체 지출.
-- 다음 달 = 해당 월 전체 예상 지출. 별도 고정지출 설정을 더하지 않습니다.
+- 이번 달 = 직전 월 말일까지의 기록으로 예측한 이번 달 1일~말일 전체 지출. 이번 달 실제 거래를 모델 입력이나 예상 합계에 더하지 않습니다.
+- 다음 달은 이번 달 기록 마감 후 다음 달 1일부터 예측합니다. 기본 `/forecasts`는 이번 달 한 건만 반환합니다. 범위를 지정한 조회에서 미래 월은 `NOT_AVAILABLE`이며, 이전 버전이 미리 저장한 값도 표시하지 않습니다.
+- 직접 `/forecasts/monthly` 호출도 이번 달만 허용합니다(다음 달 요청은 400). `actualThrough`는 전월 말일이고, `actualExpense=0`, `predictedExpense=estimatedTotal`입니다. 실제 지출은 대시보드의 `totalExpense` 또는 대화의 `spending`에서 확인합니다.
+- 월 예측에는 전월 말일까지의 기록 완전성 확인이면 충분합니다. 실제 소비 내역 상담과 30일 잔액 상담은 어제까지의 확인이 필요합니다.
 - 거래 변경 시 자동 갱신합니다. DB 트리거 안에서 외부 모델을 호출하지 않고 커밋 후 백엔드 작업으로 실행합니다.
 - PENDING은 계산 중, READY는 성공, INSUFFICIENT_HISTORY는 기록 부족/확인 필요, FAILED는 실패, NOT_AVAILABLE은 저장 결과 없음입니다.
 - 기존 성공 결과가 남아 있으면 stale 여부와 생성 시각을 함께 표시하세요. 재시작 직후에는 최신 여부를 재검증하기 전까지 stale일 수 있습니다.

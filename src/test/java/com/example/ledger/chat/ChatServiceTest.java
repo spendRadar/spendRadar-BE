@@ -109,7 +109,8 @@ class ChatServiceTest {
         when(forecast.forecast(any())).thenReturn(new ForecastContracts.Response(
             "2026-10",LocalDate.of(2026,10,13),LocalDate.of(2025,1,1),"test-only",600000,
             List.of(new ForecastContracts.CategoryForecast(shopping,"TIMESFM",0,100000,100000,null,null,List.of(),List.of()),
-                new ForecastContracts.CategoryForecast(food,"TIMESFM",0,500000,500000,null,null,List.of(),List.of())),List.of()));
+                new ForecastContracts.CategoryForecast(food,"TIMESFM",0,500000,500000,null,null,List.of(),
+                    List.of(new ForecastContracts.DailyForecast(LocalDate.of(2026,10,14),500000)))),List.of()));
         when(llm.explain(anyString(),any())).thenReturn("기존 소비 예측과 추가 구매를 비교했어요.");
         var result=service.chat(new ChatContracts.Request("이번 달에 35만원 운동화 사도 될까?",List.of(),LocalDate.of(2025,1,1),true));
         assertEquals("COMPLETED",result.status());
@@ -122,6 +123,31 @@ class ChatServiceTest {
         assertEquals(food,result.adjustment().adjustmentCategory());
         assertEquals("CONDITIONAL_ONLY",result.adjustment().assessment());
         verifyNoInteractions(purchase);
+    }
+
+    @Test void nextMonthForecastWaitsForMonthCloseWithoutCallingModel() {
+        when(llm.interpret(any(),any())).thenReturn(new ChatContracts.Analysis(
+            ChatContracts.Intent.FORECAST_EXPENSES,"2026-11",List.of(),null,null,null,null));
+        var result=service.chat(new ChatContracts.Request("다음 달 지출 예상",List.of(),LocalDate.of(2025,1,1),true));
+        assertEquals("NEEDS_CLARIFICATION",result.status());
+        assertTrue(result.answer().contains("마감"));
+        verifyNoInteractions(forecast,purchase,spending);
+    }
+
+    @Test void monthEndConfirmationAllowsForecastButNotUnconfirmedSpendingReview() {
+        var through=LocalDate.of(2026,9,30);
+        var request=new ChatContracts.Request("이번 달 예상",List.of(),LocalDate.of(2025,1,1),true);
+        when(llm.interpret(any(),any())).thenReturn(new ChatContracts.Analysis(
+            ChatContracts.Intent.FORECAST_EXPENSES,"2026-10",List.of(),null,null,null,null));
+        when(forecast.forecast(any())).thenReturn(new ForecastContracts.Response("2026-10",through,request.historyStart(),
+            "test",10000,List.of(),List.of()));
+        when(llm.explain(anyString(),any())).thenReturn("전월 마감 기준 예상이에요.");
+        assertEquals("COMPLETED",service.chat(request,through,null,ignored -> {}).status());
+        verify(spending).summarize(YearMonth.of(2026,10),List.of(),request.historyStart(),LocalDate.of(2026,10,1));
+        when(llm.interpret(any(),any())).thenReturn(new ChatContracts.Analysis(
+            ChatContracts.Intent.SPENDING_REVIEW,"2026-10",List.of(),null,null,null,null));
+        assertEquals("NEEDS_CLARIFICATION",service.chat(request,through,null,ignored -> {}).status());
+        verify(forecast,times(1)).forecast(any());
     }
 
     @org.junit.jupiter.params.ParameterizedTest

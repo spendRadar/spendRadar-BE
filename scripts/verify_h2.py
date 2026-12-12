@@ -31,6 +31,10 @@ class FakeModel(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         if self.path == "/forecast":
             start = date.fromisoformat(body["start"])
+            assert start == TODAY.replace(day=1), "Monthly forecast must start on the first day"
+            for series in body["series"]:
+                assert date.fromisoformat(series["history"][-1]["date"]) == start - timedelta(days=1)
+                assert all(date.fromisoformat(row["date"]) < start for row in series["history"])
             result = {"modelId": "verification-fake-model", "predictions": [
                 {"id": series["id"], "date": (start + timedelta(days=i)).isoformat(), "amount": 100}
                 for series in body["series"] for i in range(body["days"])]}
@@ -105,11 +109,28 @@ def main():
         assert transaction["amount"] == -12000
         updated = api("PATCH", f"/api/transactions/{ident}", {"amount": 15000})
         assert updated["amount"] == -15000
-        api("PUT", "/api/settings/history", {"historyStart": (TODAY-timedelta(days=200)).isoformat(), "historyComplete": True})
+        # Only closed-month expenses may be used by monthly forecasts.
+        history_end = TODAY.replace(day=1) - timedelta(days=1)
+        historical = api("POST", "/api/transactions", dict(request, date=history_end.isoformat()), 201)
+        api("PUT", "/api/settings/history", {"historyStart": (TODAY-timedelta(days=200)).isoformat(),
+            "historyComplete": True, "confirmedThrough": history_end.isoformat()})
         def ready():
             result = api("GET", "/api/forecasts")["forecasts"]
             return result if all(row["status"] == "READY" and not row["stale"] for row in result) else None
         predictions = wait_for(ready)
+        assert len(predictions) == 1 and predictions[0]["month"] == MONTH
+        month_start = TODAY.replace(day=1)
+        next_month = (month_start + timedelta(days=32)).replace(day=1)
+        assert predictions[0]["estimatedTotal"] == (next_month - month_start).days * 100
+        future = api("GET", "/api/forecasts?fromMonth=" + next_month.strftime("%Y-%m"))["forecasts"][0]
+        assert future["status"] == "NOT_AVAILABLE" and future["estimatedTotal"] is None
+        direct_request = {"month": MONTH, "historyStart": (TODAY-timedelta(days=200)).isoformat(),
+                          "historyComplete": True, "categories": ["FOOD"]}
+        direct = api("POST", "/api/forecasts/monthly", direct_request)
+        assert direct["actualThrough"] == history_end.isoformat()
+        assert direct["categories"][0]["actualExpense"] == 0
+        assert direct["categories"][0]["dailyForecast"][0]["date"] == month_start.isoformat()
+        api("POST", "/api/forecasts/monthly", dict(direct_request, month=next_month.strftime("%Y-%m")), 400)
         dashboard = api("GET", "/api/dashboard?month=" + MONTH)
         assert dashboard["predictedMonthEndExpense"] is not None
         print("H2 CRUD, background inference, stored forecasts, dashboard OK", flush=True)
@@ -132,6 +153,7 @@ def main():
         spec["servers"] = [{"url": "http://localhost:8080", "description": "Replace with your backend address"}]
         (ROOT / "docs/openapi.json").write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8")
         api("DELETE", f"/api/transactions/{ident}", status=204)
+        api("DELETE", f"/api/transactions/{historical['id']}", status=204)
         api("GET", f"/api/transactions/{ident}", status=404)
         report = {"database": "H2 four-table schema", "checkedAt": datetime.now(timezone.utc).isoformat(),
                   "checks": ["migrations", "CRUD", "dashboard", "background forecasts", "chat within run", "chat reset on restart", "ledger restart persistence", "OpenAPI export"],

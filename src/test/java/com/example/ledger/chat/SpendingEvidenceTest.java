@@ -39,7 +39,9 @@ class SpendingEvidenceTest {
         assertNull(noHistory.categories().getFirst().increaseFromSamePeriod());
     }
     private ForecastContracts.CategoryForecast forecast(Category category,long actual,long remaining,Double average) {
-        return new ForecastContracts.CategoryForecast(category,"TIMESFM",actual,remaining,actual+remaining,average,null,List.of(),List.of());
+        return new ForecastContracts.CategoryForecast(category,"TIMESFM",actual,remaining,actual+remaining,average,null,List.of(),
+            List.of(new ForecastContracts.DailyForecast(LocalDate.of(2026,12,3),actual),
+                new ForecastContracts.DailyForecast(LocalDate.of(2026,12,4),remaining)));
     }
     private ForecastContracts.Response forecast(long remaining) {
         return new ForecastContracts.Response("2026-12",LocalDate.of(2026,12,3),LocalDate.of(2025,1,1),"test",999999,
@@ -47,21 +49,34 @@ class SpendingEvidenceTest {
     }
     @Test void offsetsOnlyFutureSpendingAndKeepsForecastReferenceDistinctFromBudget() {
         var analysis=new ChatContracts.Analysis(ChatContracts.Intent.CATEGORY_PURCHASE_CHECK,"2026-12",List.of(Category.SHOPPING),300000L,200000L,null,null,"BUDGET",Category.FOOD);
-        var result=PurchaseAdjustmentEvidence.calculate(analysis,forecast(100000),null);
+        var result=PurchaseAdjustmentEvidence.calculate(analysis,forecast(100000),null,LocalDate.of(2026,12,4));
         assertEquals(150000,result.beforePurchase());assertEquals(350000,result.afterPurchase());
         assertEquals(50000,result.requiredSavings());assertEquals(50000,result.remainingAfterAdjustment());
         assertEquals("CONDITIONAL_ONLY",result.assessment());assertTrue(result.lowPurchaseEstimate());
-        var tooMuch=PurchaseAdjustmentEvidence.calculate(analysis,forecast(30000),null);
+        var tooMuch=PurchaseAdjustmentEvidence.calculate(analysis,forecast(30000),null,LocalDate.of(2026,12,4));
         assertEquals("EXCEEDS_REMAINING_FORECAST",tooMuch.assessment());
         var modelReference=new ChatContracts.Analysis(analysis.intent(),analysis.month(),analysis.categories(),null,200000L,null,null,"FORECAST",Category.FOOD);
-        var withoutBudget=PurchaseAdjustmentEvidence.calculate(modelReference,forecast(100000),null);
+        var withoutBudget=PurchaseAdjustmentEvidence.calculate(modelReference,forecast(100000),null,LocalDate.of(2026,12,4));
         assertEquals("FORECAST_REFERENCE",withoutBudget.basis());assertEquals(200000,withoutBudget.requiredSavings());
         assertEquals("EXCEEDS_REMAINING_FORECAST",withoutBudget.assessment());
     }
     @Test void needsNoTransferWhenWithinBudgetAndNeverUsesSameCategoryAsCrossCategory() {
         var analysis=new ChatContracts.Analysis(ChatContracts.Intent.CATEGORY_PURCHASE_CHECK,"2026-12",List.of(Category.SHOPPING),500000L,200000L,null,null,"BUDGET",Category.FOOD);
-        assertEquals("NO_ADJUSTMENT_NEEDED",PurchaseAdjustmentEvidence.calculate(analysis,forecast(100000),null).assessment());
+        assertEquals("NO_ADJUSTMENT_NEEDED",PurchaseAdjustmentEvidence.calculate(analysis,forecast(100000),null,LocalDate.of(2026,12,4)).assessment());
         var same=new ChatContracts.Analysis(analysis.intent(),analysis.month(),analysis.categories(),300000L,200000L,null,null,"BUDGET",Category.SHOPPING);
-        assertEquals("SAME_CATEGORY",PurchaseAdjustmentEvidence.calculate(same,forecast(100000),null).assessment());
+        assertEquals("SAME_CATEGORY",PurchaseAdjustmentEvidence.calculate(same,forecast(100000),null,LocalDate.of(2026,12,4)).assessment());
+    }
+
+    @Test void monthlyForecastDoesNotCountElapsedDaysAsFutureSavings() {
+        var analysis=new ChatContracts.Analysis(ChatContracts.Intent.CATEGORY_PURCHASE_CHECK,"2026-12",List.of(Category.SHOPPING),
+            null,50000L,null,null,"FORECAST",Category.FOOD);
+        var response=new ForecastContracts.Response("2026-12",LocalDate.of(2026,11,30),LocalDate.of(2025,1,1),"test",230000,
+            List.of(new ForecastContracts.CategoryForecast(Category.SHOPPING,"TIMESFM",0,100000,100000,null,null,List.of(),List.of()),
+                new ForecastContracts.CategoryForecast(Category.FOOD,"TIMESFM",0,130000,130000,null,null,List.of(),List.of(
+                    new ForecastContracts.DailyForecast(LocalDate.of(2026,12,1),100000),
+                    new ForecastContracts.DailyForecast(LocalDate.of(2026,12,2),30000)))),List.of());
+        var result=PurchaseAdjustmentEvidence.calculate(analysis,response,null,LocalDate.of(2026,12,2));
+        assertEquals(30000,result.remainingAdjustmentForecast());
+        assertEquals("EXCEEDS_REMAINING_FORECAST",result.assessment());
     }
 }

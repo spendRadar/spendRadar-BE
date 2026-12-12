@@ -43,8 +43,8 @@ public class StoredChatService {
         var user=insert("user",content); var state=settings.read();
         // The four-column table stores text only; failed calls leave the question without a fake answer.
         if(sink!=null) sink.accept(new StreamEvent("user",user));
-        var request=new ChatContracts.Request(content,history,state.historyStart(),state.complete(LocalDate.now(clock)));
-        var answer=sink==null ? chat.chat(request) : chat.chat(request,
+        var request=new ChatContracts.Request(content,history,state.historyStart(),state.confirmedThrough()!=null);
+        var answer=sink==null ? chat.chat(request,state.confirmedThrough(),null,ignored -> {}) : chat.chat(request,state.confirmedThrough(),
             text -> sink.accept(new StreamEvent("delta",java.util.Map.of("text",text))),
             status -> sink.accept(new StreamEvent("status",java.util.Map.of("text",status))));
         return new Exchange(answer.status(),user,insert("assistant",answer.answer()),answer);
